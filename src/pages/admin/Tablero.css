@@ -1,13 +1,72 @@
 /* =========================================================
    Tablero: tarjetas, gráfico de serie, rankings y tabla.
 
+   El tema (colores, superficies, sombras) lo define Admin.css
+   redefiniendo los tokens dentro de `.admin`. Acá no hay tema: hay forma.
+
+   Estas reglas DAN POR SENTADO que viven dentro de `.admin`: usan tokens
+   que solo existen ahí (--vidrio, --panel-solido). Hoy ninguna de estas
+   clases se usa fuera del panel; si alguna vez se reutiliza una, hay que
+   llevarse el token con ella o quedará sin fondo.
+   Si un color no sale de un token, es porque es una capa de luz —un glow,
+   un filo, un degradado— y entonces va en rgba sobre el token de marca.
+
    Reglas transversales de la estética:
    - El texto nunca lleva el color de la serie. Valores, etiquetas y
      leyendas van en --text / --muted / --text-strong; la identidad la da
-     el punto o la línea de color AL LADO del texto.
+     el punto o la línea de color AL LADO del texto. La excepción es la
+     variación, que suma color a un signo que ya está escrito.
    - tabular-nums solo donde los números tienen que alinearse en columna
      (tablas y marcas del eje). En la cifra grande, cifras proporcionales.
    - Una sola cifra heroica en toda la vista.
+   - Todo lo que es panel comparte la misma receta de vidrio: fondo
+     --vidrio, borde --line, radio --r-panel y filo de luz arriba.
+========================================================= */
+
+/* =========================================================
+   Receta de vidrio
+
+   Un solo lugar para la superficie de todos los paneles. El filo de luz
+   del borde superior es lo que separa un panel de vidrio de un rectángulo
+   gris, y va en ::before, así que todo lo que la use necesita position.
+========================================================= */
+
+.tarjeta,
+.tablero__bloque,
+.ranking,
+.tablero__cabecera {
+  position: relative;
+  background: var(--vidrio);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-panel);
+}
+
+/* El blur va SOLO en la cabecera, que tiene su propio foco de luz detrás.
+   Repetirlo en cada tarjeta, bloque y ranking son veinte capas que el
+   navegador recompone en cada scroll, y sobre un fondo casi plano no se
+   nota: el efecto de vidrio ya lo da el fondo translúcido. */
+.tablero__cabecera {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.tarjeta::before,
+.tablero__bloque::before,
+.ranking::before,
+.tablero__cabecera::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  pointer-events: none;
+}
+
+/* =========================================================
+   Cabecera
 ========================================================= */
 
 .tablero__cabecera {
@@ -16,7 +75,27 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-4);
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-5);
+  overflow: hidden;
+}
+
+/* Un foco azul en la esquina, detrás del título: la cabecera es lo
+   primero que se mira y conviene que tenga algo de luz propia. */
+.tablero__cabecera::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  right: -10%;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(circle, rgba(43, 127, 212, 0.3), transparent 62%);
+  pointer-events: none;
+}
+
+.tablero__cabecera > * {
+  position: relative;
+  z-index: 1;
 }
 
 .tablero__titulo {
@@ -42,8 +121,8 @@
 
 .tablero__rangos {
   display: inline-flex;
-  padding: 3px;
-  background: var(--surface);
+  padding: 4px;
+  background: rgba(6, 11, 22, 0.5);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
 }
@@ -58,18 +137,19 @@
   border: 0;
   border-radius: var(--r-pill);
   cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
+  transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
 }
 
 .tablero__rango-boton:hover {
   color: var(--text-strong);
-  background: var(--surface-sunken);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .tablero__rango-boton--activo,
 .tablero__rango-boton--activo:hover {
   color: var(--text-invert);
-  background: var(--brand-700);
+  background: linear-gradient(135deg, var(--brand-700), #164A7C);
+  box-shadow: 0 8px 20px -8px rgba(43, 127, 212, 0.9);
 }
 
 /* =========================================================
@@ -80,22 +160,29 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: var(--sp-4);
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
 }
 
 .tarjeta {
   padding: var(--sp-5);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-xs);
+  overflow: hidden;
+  transition: transform var(--t-base), border-color var(--t-base), box-shadow var(--t-base);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tarjeta:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-viva);
+    box-shadow: var(--sh-lg);
+  }
 }
 
 .tarjeta__etiqueta {
   margin: 0 0 var(--sp-2);
   font-size: var(--fs-eyebrow);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -111,20 +198,70 @@
 }
 
 /* La única cifra heroica de toda la vista. */
+.tarjeta--heroica {
+  border-color: rgba(76, 154, 228, 0.3);
+}
+
 .tarjeta--heroica .tarjeta__valor {
   font-size: clamp(3rem, 2rem + 3vw, 3.75rem);
+  text-shadow: 0 0 34px rgba(91, 163, 232, 0.45);
 }
 
+/* El halo de la heroica nace abajo a la derecha y se va: marca la tarjeta
+   sin competir con la cifra, que entra por arriba a la izquierda. */
+.tarjeta--heroica::after {
+  content: '';
+  position: absolute;
+  right: -30%;
+  bottom: -70%;
+  width: 20rem;
+  height: 20rem;
+  background: radial-gradient(circle, rgba(43, 127, 212, 0.34), transparent 60%);
+  pointer-events: none;
+}
+
+.tarjeta--heroica > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Variación: chip con la cifra, período al lado en gris. El color
+   acompaña al signo que ya está escrito, no lo reemplaza. */
 .tarjeta__cambio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
   margin: var(--sp-3) 0 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-strong);
 }
 
-/* null no es 0%: es "no hay con qué comparar". */
+.tarjeta__chip {
+  padding: 0.25rem 0.6rem;
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+
+.tarjeta__chip--sube {
+  color: var(--sube);
+  background: rgba(61, 214, 140, 0.12);
+}
+
+.tarjeta__chip--baja {
+  color: var(--baja);
+  background: rgba(242, 166, 90, 0.12);
+}
+
+.tarjeta__periodo {
+  font-size: var(--fs-eyebrow);
+  color: var(--muted);
+}
+
+/* null no es 0%: es "no hay con qué comparar". Sin chip, en gris. */
 .tarjeta__cambio--sin-dato {
-  font-weight: 500;
+  display: block;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -139,12 +276,8 @@
 ========================================================= */
 
 .tablero__bloque {
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
   padding: var(--sp-5);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-xs);
 }
 
 .tablero__subtitulo {
@@ -158,7 +291,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
   gap: var(--sp-4);
-  margin-bottom: var(--sp-6);
+  margin-bottom: var(--sp-5);
 }
 
 /* =========================================================
@@ -228,19 +361,33 @@
 }
 
 .grafico__crosshair {
-  stroke: var(--muted);
+  stroke: var(--line-viva);
   stroke-width: 1;
+  stroke-dasharray: 4 4;
 }
 
 .grafico__linea {
-  stroke-width: 2;
+  stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Anillo blanco: sin esto, dos marcadores que se cruzan se leen como uno. */
+/* El halo es lo que hace que la línea se vea encendida y no dibujada.
+   Va por serie porque cada una tiene su color; drop-shadow sigue la forma
+   del trazo, no su caja. */
+.grafico__linea--visitas {
+  filter: drop-shadow(0 0 7px rgba(76, 154, 228, 0.65));
+}
+
+.grafico__linea--visitantes {
+  filter: drop-shadow(0 0 7px rgba(34, 215, 236, 0.55));
+}
+
+/* Anillo del color del panel: sin esto, dos marcadores que se cruzan se
+   leen como uno solo. Tiene que ser OPACO, así que no usa --surface, que
+   en este tema es translúcido. */
 .grafico__marcador {
-  stroke: var(--surface);
+  stroke: var(--panel-solido);
   stroke-width: 2;
 }
 
@@ -272,10 +419,12 @@
   z-index: 2;
   min-width: 11rem;
   padding: var(--sp-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: rgba(16, 24, 40, 0.92);
+  border: 1px solid var(--line-viva);
   border-radius: var(--r-md);
   box-shadow: var(--sh-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
 }
 
@@ -337,14 +486,24 @@
   white-space: nowrap;
 }
 
+/* La cabecera va pegada arriba mientras se scrollea la tabla: necesita
+   fondo OPACO o el contenido se le transparenta por debajo. */
 .grafico__tabla thead th,
 .recientes__tabla thead th {
   position: sticky;
   top: 0;
-  background: var(--surface-sunken);
+  z-index: 1;
+  background: var(--panel-solido);
   font-size: var(--fs-eyebrow);
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--text-strong);
+}
+
+.grafico__tabla tbody tr:hover,
+.recientes__tabla tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .grafico__tabla td {
@@ -364,10 +523,6 @@
 
 .ranking {
   padding: var(--sp-5);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-xs);
 }
 
 .ranking__titulo {
@@ -411,17 +566,20 @@
   overflow-wrap: break-word;
 }
 
+/* La pista ahora se ve: en oscuro, una barra sin riel de fondo flota sin
+   referencia y no se entiende cuánto falta para el máximo. */
 .ranking__pista {
   position: relative;
-  height: 24px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--r-pill);
 }
 
 .ranking__barra {
   height: 100%;
-  max-height: 24px;
-  background: var(--brand-600);
-  /* Redondeado en la punta del dato, cuadrado en la base. */
-  border-radius: 0 4px 4px 0;
+  background: linear-gradient(90deg, var(--brand-700), var(--accent-500));
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 14px -2px rgba(43, 127, 212, 0.8);
   transition: width var(--t-base);
 }
 
@@ -446,8 +604,8 @@
   padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-eyebrow);
   color: var(--text-strong);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--panel-solido);
+  border: 1px solid var(--line-viva);
   border-radius: var(--r-sm);
   box-shadow: var(--sh-md);
   white-space: nowrap;
@@ -501,6 +659,19 @@
   color: var(--muted);
 }
 
+/* La nota de la cookie es una advertencia de lectura, no un pie: va arriba
+   de las cifras y tiene que verse como un aviso. */
+#cookie .tablero__nota:first-of-type {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text);
+  background: rgba(34, 215, 236, 0.07);
+  border-left: 3px solid var(--accent-500);
+  border-radius: var(--r-sm);
+}
+
 /* =========================================================
    Pie del tablero
 ========================================================= */
@@ -515,9 +686,19 @@
   align-items: center;
   gap: var(--sp-2);
   margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
   font-size: var(--fs-sm);
   color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
   cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.tablero__opt-out:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--line-viva);
 }
 
 .tablero__opt-out input {
@@ -532,6 +713,10 @@
    dibujan siempre al tamaño real que dice el CSS. */
 
 @media (max-width: 36rem) {
+  .tablero__cabecera {
+    padding: var(--sp-4);
+  }
+
   .tablero__controles {
     width: 100%;
     justify-content: space-between;

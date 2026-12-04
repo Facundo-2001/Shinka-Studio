@@ -6,10 +6,13 @@ import { escalaBonita, fechaCorta, fechaLarga, numero } from '../formato.js';
 /* =========================================================
    Serie temporal: visitas y visitantes por día.
 
-   El cian de `visitantes` da 2,12:1 de contraste sobre blanco, por debajo
-   del mínimo de 3:1. Por eso el color NUNCA es el único canal: hay leyenda,
-   etiqueta directa en el extremo de cada línea, tooltip y tabla. Si se saca
-   la tabla, el gráfico queda inaccesible.
+   El color NUNCA es el único canal para distinguir las series: hay
+   leyenda, etiqueta directa en el extremo de cada línea, tooltip y tabla.
+   Si se saca la tabla, el gráfico queda inaccesible.
+
+   Los dos colores salen de los tokens del panel, que sobre el fondo oscuro
+   valen un escalón más claros que en el sitio (ver Admin.css). Por eso acá
+   se nombran como variables y no como hex: el tema los resuelve.
 
    DOS VIEWBOX, UNO POR BREAKPOINT
    Un SVG escala entero con su ancho, tipografía incluida. Con un viewBox
@@ -170,6 +173,28 @@ export default function GraficoSerie({ serie = [] }) {
           onBlur={() => setActivo(null)}
           onKeyDown={alTeclear}
         >
+          {/*
+            Un degradado por serie para el relleno bajo la línea. Sobre
+            fondo oscuro un relleno plano al 10% se lee como una mancha
+            gris; el degradado se apaga hacia abajo y deja que la línea
+            sea lo único con peso.
+          */}
+          <defs>
+            {SERIES.map((s) => (
+              <linearGradient
+                key={`g-${s.clave}`}
+                id={`grafico-area-${s.clave}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor={s.color} stopOpacity="0.42" />
+                <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+              </linearGradient>
+            ))}
+          </defs>
+
           {/* Grilla y marcas del eje Y, en números redondos y completos */}
           {escala.ticks.map((valor) => (
             <g key={valor}>
@@ -212,9 +237,13 @@ export default function GraficoSerie({ serie = [] }) {
             />
           )}
 
-          {/* Relleno de área al 10% y línea de 2px */}
+          {/* Relleno degradado y línea de 2px con halo (el halo, en CSS) */}
           {SERIES.map((s) => (
-            <path key={`a-${s.clave}`} d={area(s.clave)} fill={s.color} fillOpacity="0.1" />
+            <path
+              key={`a-${s.clave}`}
+              d={area(s.clave)}
+              fill={`url(#grafico-area-${s.clave})`}
+            />
           ))}
 
           {SERIES.map((s) => (
@@ -223,11 +252,11 @@ export default function GraficoSerie({ serie = [] }) {
               d={linea(s.clave)}
               fill="none"
               stroke={s.color}
-              className="grafico__linea"
+              className={`grafico__linea grafico__linea--${s.clave}`}
             />
           ))}
 
-          {/* Marcadores con anillo blanco, para que se lean al cruzarse */}
+          {/* Marcadores con anillo del color del panel, para que se lean al cruzarse */}
           {SERIES.map((s) =>
             serie.map((p, i) => {
               const visible =

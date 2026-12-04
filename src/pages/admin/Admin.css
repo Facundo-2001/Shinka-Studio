@@ -1,92 +1,371 @@
 /* =========================================================
-   Panel de administración — marco, login y estados.
+   Panel de administración — tema oscuro, marco, login y estados.
 
-   Todo sale de tokens.css: no hay un solo hex suelto acá. Si falta un
-   valor, se agrega el token, no el color.
+   EL PANEL TIENE SU PROPIO TEMA.
+   El sitio público es claro y no tiene modo oscuro. El panel sí: es una
+   herramienta de trabajo, se mira de noche y los datos se leen mejor sobre
+   fondo oscuro. Para no partir el sistema en dos, el tema NO se escribe
+   regla por regla: se redefinen los tokens dentro de `.admin`. Todo lo que
+   hay adentro (tarjetas, rankings, gráfico, tablas, botones del sitio)
+   hereda el tema sin tocar una sola de sus reglas.
 
-   Solo modo claro: el sitio no tiene modo oscuro y el panel no se lo
-   inventa.
+   Consecuencia práctica: acá adentro `--surface` es translúcido. Cualquier
+   cosa que necesite un fondo OPACO (cabeceras sticky, anillos de los
+   marcadores del gráfico) usa `--panel-solido`, no `--surface`.
 ========================================================= */
 
 .admin {
+  /* --- Superficies: vidrio sobre fondo profundo --- */
+  --panel-fondo:    #060910;
+  --panel-solido:   #101828;
+  --surface:        rgba(20, 30, 50, 0.58);
+  --surface-alt:    var(--panel-fondo);
+  --surface-sunken: rgba(255, 255, 255, 0.05);
+
+  /* El vidrio de todos los paneles, en un solo lugar. */
+  --vidrio: linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+
+  --line:      rgba(255, 255, 255, 0.08);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --line-viva: rgba(255, 255, 255, 0.16);
+
+  /* --- Texto: invertido respecto del sitio --- */
+  --text:        #A9B9CF;
+  --text-strong: #F2F6FC;
+  --muted:       #7589A4;
+  --text-invert: #FFFFFF;
+
+  /* --- Marca: un escalón más clara que en el sitio.
+         Sobre oscuro, el --brand-600 del sitio queda por debajo del
+         contraste mínimo, así que acá cada token sube un peldaño de la
+         misma escala. No son colores nuevos: son los de tokens.css. --- */
+  --brand-700: #2B7FD4;
+  --brand-600: #4C9AE4;
+  --brand-500: #5BA3E8;
+  --brand-100: rgba(76, 154, 228, 0.22);
+
+  --accent-500: #22D7EC;
+  --accent-400: #5FE6F5;
+
+  /* --- Estados de la variación --- */
+  --sube: #3DD68C;
+  --baja: #F2A65A;
+
+  /* --- Sombras: en oscuro la profundidad la da la luz, no la sombra --- */
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sh-sm: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --sh-md: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --sh-lg: 0 28px 60px -20px rgba(0, 0, 0, 0.8);
+  --sh-glow: 0 14px 36px -12px rgba(43, 127, 212, 0.65);
+  --sh-panel: 0 20px 50px -24px rgba(0, 0, 0, 0.9);
+
+  --r-panel: 22px;
+
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
   min-height: 100vh;
-  background: var(--surface-alt);
+  min-height: 100svh;
+  padding: var(--sp-4);
+  background: var(--panel-fondo);
   color: var(--text);
   font-family: var(--font-body);
+  /* Le avisa al navegador que acá todo es oscuro: barras de scroll,
+     checkboxes y el relleno de los campos se dibujan en consecuencia. Sin
+     esto, cada scroll interno aparece como una franja blanca. */
+  color-scheme: dark;
 }
 
-/* --- Barra superior --- */
+/* El panel pinta su propio fondo, pero el rebote del scroll y el fondo del
+   documento siguen siendo blancos: hay que teñirlos también. */
+:root:has(.admin) body {
+  background: #060910;
+}
 
-.admin__barra {
+/* --- Luz ambiente ---
+   Focos difusos, fijos al viewport: no se mueven con el scroll, así el
+   panel se siente iluminado en vez de empapelado. Van detrás de todo y no
+   interceptan el puntero. */
+.admin::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(58rem 38rem at 86% -6%, rgba(43, 127, 212, 0.34), transparent 62%),
+    radial-gradient(40rem 34rem at 104% 52%, rgba(240, 130, 70, 0.16), transparent 60%),
+    radial-gradient(46rem 40rem at 2% 14%, rgba(0, 196, 219, 0.11), transparent 58%),
+    radial-gradient(70rem 50rem at 50% 108%, rgba(22, 74, 124, 0.22), transparent 64%);
+}
+
+/* =========================================================
+   Barra lateral
+
+   Flotante y pegajosa, como un dock. Los iconos no son decorativos: cada
+   uno baja a una sección que existe en el tablero. Sin sesión no se dibuja
+   la navegación, porque no hay adónde ir.
+========================================================= */
+
+.admin__lateral {
+  position: sticky;
+  top: var(--sp-4);
+  z-index: 2;
   display: flex;
+  flex: none;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding: var(--sp-3) var(--gutter);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  box-shadow: var(--sh-xs);
+  gap: var(--sp-5);
+  width: 86px;
+  /* Llega hasta abajo aunque esté casi vacía (el login no dibuja la
+     navegación): media columna flotando se lee como un error de carga. */
+  min-height: calc(100vh - var(--sp-4) * 2);
+  min-height: calc(100svh - var(--sp-4) * 2);
+  padding: var(--sp-4) 0;
+  background: var(--vidrio);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .admin__marca {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-3);
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   text-decoration: none;
   color: inherit;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.admin__marca:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--line-viva);
 }
 
 .admin__logo {
-  display: block;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
 
+/* El nombre del panel ya no entra en la columna: queda para lectores de
+   pantalla y, en pantalla, lo dice el tooltip del logo. */
 .admin__marca-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.admin__nav {
   display: flex;
   flex-direction: column;
-  font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--text-strong);
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
 }
 
-.admin__marca-sitio {
-  font-family: var(--font-body);
-  font-size: var(--fs-eyebrow);
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.admin__usuario {
+/* Botón de la columna: cuadrado redondeado, icono centrado, tooltip al
+   costado. Lo comparten los enlaces de sección y las acciones del pie. */
+.admin__icono {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+
+.admin__icono:hover,
+.admin__icono:focus-visible {
+  color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--line);
+}
+
+.admin__icono:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 2px;
+}
+
+.admin__icono svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* El primero de la lista es la vista en la que ya estás. */
+.admin__icono--activo,
+.admin__icono--activo:hover {
+  color: var(--text-invert);
+  background: linear-gradient(140deg, var(--brand-700), #164A7C);
+  border-color: transparent;
+  box-shadow: 0 10px 24px -10px rgba(43, 127, 212, 0.9);
+}
+
+.admin__icono--salir:hover {
+  color: var(--baja);
+}
+
+.admin__icono[disabled] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* Tooltip: el texto del icono vive en un span y aparece al costado. Es la
+   etiqueta accesible además de la visual, así que nunca se saca del DOM:
+   solo se oculta. */
+.admin__icono-texto {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  z-index: 5;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 0.35rem 0.6rem;
+  font-size: var(--fs-eyebrow);
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--panel-solido);
+  border: 1px solid var(--line-viva);
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-md);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast), transform var(--t-fast);
+}
+
+.admin__icono:hover .admin__icono-texto,
+.admin__icono:focus-visible .admin__icono-texto {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Empuja el bloque del usuario al fondo de la columna. */
+.admin__lateral-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: var(--sp-3);
+  margin-top: auto;
+}
+
+.admin__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-invert);
+  background: linear-gradient(140deg, var(--brand-500), var(--accent-500));
+  border-radius: var(--r-pill);
+  box-shadow: 0 8px 20px -8px rgba(34, 215, 236, 0.8);
 }
 
 .admin__usuario-nombre {
-  font-size: var(--fs-sm);
+  max-width: 72px;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: var(--text-strong);
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   Contenido
+========================================================= */
+
+.admin__cuerpo {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
 }
 
 .admin__contenido {
   max-width: var(--container);
   margin: 0 auto;
-  padding: var(--sp-6) var(--gutter) var(--sp-8);
+  padding: var(--sp-5) var(--sp-5) var(--sp-8);
 }
 
-/* --- Avisos a pantalla completa (sin API, falta instalar) --- */
+/* Las secciones son destino de los enlaces de la columna: necesitan aire
+   arriba para no quedar pegadas al borde al saltar. */
+.admin__contenido [id] {
+  scroll-margin-top: var(--sp-5);
+}
+
+/* =========================================================
+   Botones del sitio, adaptados al fondo oscuro
+
+   El panel reutiliza <Boton>, pero `outline` está pensado para fondo
+   claro: borde azul oscuro y texto --brand-700 sobre negro no se leen.
+   Acá se recalca como botón de vidrio.
+========================================================= */
+
+.admin .btn--outline {
+  color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-viva);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.admin .btn--outline:hover {
+  color: var(--text-invert);
+  background: rgba(76, 154, 228, 0.22);
+  border-color: var(--brand-600);
+}
+
+.admin .btn--primary {
+  background: linear-gradient(135deg, var(--brand-700) 0%, var(--accent-500) 160%);
+}
+
+.admin .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =========================================================
+   Avisos a pantalla completa (sin API, falta instalar)
+========================================================= */
 
 .admin__aviso {
+  position: relative;
   max-width: 34rem;
   margin: var(--sp-7) auto;
   padding: var(--sp-6);
-  background: var(--surface);
+  background: var(--vidrio);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-sm);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   text-align: center;
 }
 
@@ -101,6 +380,7 @@
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-base);
   line-height: 1.6;
+  color: var(--text);
 }
 
 /* El último párrafo separa del botón; los del medio van más juntos. */
@@ -110,7 +390,9 @@
 
 .admin__aviso-texto code {
   padding: 0.1em 0.4em;
-  background: var(--surface-sunken);
+  color: var(--accent-400);
+  background: rgba(34, 215, 236, 0.1);
+  border: 1px solid rgba(34, 215, 236, 0.2);
   border-radius: var(--r-sm);
   font-size: 0.9em;
 }
@@ -121,18 +403,36 @@
 
 .login {
   display: flex;
+  align-items: center;
   justify-content: center;
+  min-height: 70vh;
   padding: var(--sp-6) 0;
 }
 
 .login__caja {
+  position: relative;
   width: 100%;
   max-width: 26rem;
   padding: var(--sp-6);
-  background: var(--surface);
+  background: var(--vidrio);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-sm);
+  border-radius: var(--r-panel);
+  box-shadow: var(--sh-panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* Filo de luz en el borde de arriba: el detalle que hace que el vidrio
+   parezca vidrio y no un rectángulo gris. */
+.login__caja::before,
+.admin__aviso::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
 }
 
 .login__titulo {
@@ -163,20 +463,31 @@
 
 .login__input {
   width: 100%;
-  padding: 0.75rem var(--sp-3);
+  padding: 0.8rem var(--sp-3);
   font-family: inherit;
   font-size: var(--fs-base);
   color: var(--text-strong);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: rgba(6, 11, 22, 0.55);
+  border: 1px solid var(--line-viva);
   border-radius: var(--r-md);
-  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
 }
 
 .login__input:focus {
   outline: none;
+  background: rgba(6, 11, 22, 0.75);
   border-color: var(--brand-600);
   box-shadow: 0 0 0 3px var(--brand-100);
+}
+
+/* El autocompletado de Chrome pinta el campo de blanco y deja el
+   formulario a dos colores: hay que neutralizarlo a mano. */
+.login__input:-webkit-autofill,
+.login__input:-webkit-autofill:hover,
+.login__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-strong);
+  -webkit-box-shadow: 0 0 0 1000px #0D1424 inset;
+  caret-color: var(--text-strong);
 }
 
 .login__error {
@@ -184,8 +495,8 @@
   padding: var(--sp-3);
   font-size: var(--fs-sm);
   color: var(--text-strong);
-  background: var(--surface-sunken);
-  border-left: 3px solid var(--brand-600);
+  background: rgba(242, 166, 90, 0.1);
+  border-left: 3px solid var(--baja);
   border-radius: var(--r-sm);
 }
 
@@ -210,10 +521,10 @@
   padding: var(--sp-3) var(--sp-4);
   font-size: var(--fs-sm);
   color: var(--text-strong);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--brand-600);
-  border-radius: var(--r-sm);
+  background: rgba(242, 166, 90, 0.1);
+  border: 1px solid rgba(242, 166, 90, 0.25);
+  border-left: 3px solid var(--baja);
+  border-radius: var(--r-md);
 }
 
 /* Visible para lectores de pantalla, invisible en pantalla. */
@@ -236,14 +547,16 @@
 .esqueleto__linea,
 .esqueleto__bloque,
 .esqueleto__grafico {
-  background: var(--surface-sunken);
-  border-radius: var(--r-md);
+  background: var(--vidrio);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
 }
 
 .esqueleto__linea--titulo {
   width: 14rem;
   height: 2rem;
   margin-bottom: var(--sp-5);
+  border-radius: var(--r-md);
 }
 
 .esqueleto__tarjetas {
@@ -254,7 +567,7 @@
 }
 
 .esqueleto__bloque {
-  height: 7.5rem;
+  height: 8.5rem;
 }
 
 .esqueleto__grafico {
@@ -265,17 +578,98 @@
   .esqueleto__linea,
   .esqueleto__bloque,
   .esqueleto__grafico {
-    animation: esqueleto-latido 1.6s var(--ease) infinite;
+    animation: esqueleto-latido 1.8s var(--ease) infinite;
   }
 }
 
 @keyframes esqueleto-latido {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+  50% { opacity: 0.5; }
+}
+
+/* =========================================================
+   Responsive
+
+   Por debajo de 60rem la columna no se achica: se acuesta. Pasa a ser una
+   barra horizontal arriba, con los mismos iconos en fila y el usuario a la
+   derecha. Los tooltips al costado no sirven acostados, así que bajan.
+========================================================= */
+
+@media (max-width: 60rem) {
+  .admin {
+    flex-direction: column;
+    /* En columna, `flex-start` (el de arriba, que alinea la barra lateral
+       al tope) deja que los hijos midan lo que mida su contenido: la tabla
+       de últimas visitas empuja el ancho y aparece scroll horizontal en
+       toda la página. Acostados, los hijos se estiran. */
+    align-items: stretch;
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+  }
+
+  .admin__lateral {
+    top: var(--sp-3);
+    flex-direction: row;
+    align-items: center;
+    min-height: 0;
+    gap: var(--sp-3);
+    width: 100%;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-lg);
+  }
+
+  .admin__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: auto;
+  }
+
+  .admin__lateral-pie {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .admin__usuario-nombre {
+    max-width: 9rem;
+  }
+
+  .admin__icono-texto {
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+  }
+
+  .admin__icono:hover .admin__icono-texto,
+  .admin__icono:focus-visible .admin__icono-texto {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .admin__contenido {
+    padding: var(--sp-4) var(--sp-2) var(--sp-7);
+  }
 }
 
 @media (max-width: 36rem) {
-  .admin__barra {
-    flex-wrap: wrap;
+  .admin__marca,
+  .admin__icono {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Apretados, los cinco iconos y el usuario entran en una sola fila. */
+  .admin__lateral {
+    gap: var(--sp-2);
+  }
+
+  .admin__nav {
+    gap: var(--sp-1);
+  }
+
+  /* En teléfono el nombre ya no entra entre el avatar y el botón de salir. */
+  .admin__usuario-nombre {
+    display: none;
   }
 }

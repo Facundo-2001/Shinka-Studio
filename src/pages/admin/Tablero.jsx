@@ -142,7 +142,7 @@ export default function Tablero({ onSesionVencida }) {
 
       {resumen && (
         <>
-          <section className="tablero__tarjetas">
+          <section id="resumen" className="tablero__tarjetas">
             <TarjetaResumen
               heroica
               etiqueta="visitas"
@@ -176,12 +176,12 @@ export default function Tablero({ onSesionVencida }) {
             />
           </section>
 
-          <section className="tablero__bloque">
+          <section id="evolucion" className="tablero__bloque">
             <h2 className="tablero__subtitulo">Evolución diaria</h2>
             <GraficoSerie serie={datos.serie} />
           </section>
 
-          <div className="tablero__rejilla">
+          <div id="rankings" className="tablero__rejilla">
             <Ranking titulo="Páginas más vistas" filas={datos.paginas} metrica="visitas" />
             <Ranking
               titulo="De dónde llegan"
@@ -202,7 +202,7 @@ export default function Tablero({ onSesionVencida }) {
           </div>
 
           {cookie && (
-            <section className="tablero__bloque">
+            <section id="cookie" className="tablero__bloque">
               <h2 className="tablero__subtitulo">Cookie y visitantes recurrentes</h2>
 
               {/*
@@ -251,7 +251,7 @@ export default function Tablero({ onSesionVencida }) {
             </section>
           )}
 
-          <section className="tablero__bloque">
+          <section id="recientes" className="tablero__bloque">
             <h2 className="tablero__subtitulo">Últimas visitas</h2>
             <TablaRecientes filas={datos.recientes} mostrarPais={datos.geo_activo} />
           </section>
