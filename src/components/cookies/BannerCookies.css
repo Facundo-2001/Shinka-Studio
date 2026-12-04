@@ -1,0 +1,159 @@
+/* =========================================================
+   Banner de cookies
+   Usa los tokens de src/styles/tokens.css: no define colores
+   propios, así que si cambia la paleta del sitio, cambia con ella.
+========================================================= */
+
+.cookies {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Sobre el botón de WhatsApp (z-index 900), que queda abajo a la derecha. */
+  z-index: 950;
+  padding: var(--sp-4);
+  /* En pantallas con notch, que no quede debajo de la barra del sistema. */
+  padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cookies__caja {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 560px;
+  padding: var(--sp-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-lg);
+  animation: cookies-entra var(--t-base) both;
+}
+
+@keyframes cookies-entra {
+  from { opacity: 0; transform: translateY(1rem); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Quien pidió menos movimiento no necesita que algo se deslice solo. */
+@media (prefers-reduced-motion: reduce) {
+  .cookies__caja {
+    animation: none;
+  }
+}
+
+.cookies__titulo {
+  font-size: var(--fs-h3);
+  margin-bottom: var(--sp-3);
+}
+
+.cookies__texto {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.cookies__texto p {
+  margin: 0 0 var(--sp-2);
+}
+
+.cookies__texto p:last-child {
+  margin-bottom: 0;
+}
+
+.cookies__detalle {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+  background: var(--surface-alt);
+  border-radius: var(--r-sm);
+}
+
+.cookies__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+.cookies__boton {
+  flex: 1 1 auto;
+  padding: 0.7rem 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.cookies__boton:hover {
+  transform: translateY(-1px);
+}
+
+/* El sí y el no tienen el mismo tamaño y el mismo peso tipográfico: la
+   jerarquía la da el color, no un no escondido en letra chica. */
+.cookies__boton--si {
+  color: var(--text-invert);
+  background: var(--grad-accent);
+  box-shadow: var(--sh-glow);
+}
+
+.cookies__boton--no {
+  color: var(--text-strong);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.cookies__boton--no:hover {
+  border-color: var(--brand-400);
+}
+
+.cookies__boton--fuera {
+  flex: 1 1 100%;
+  color: var(--slate);
+  background: var(--surface-sunken);
+  border-color: var(--line);
+}
+
+.cookies__mas {
+  flex: 0 0 auto;
+  padding: 0.7rem var(--sp-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cookies__mas:hover {
+  color: var(--brand-600);
+}
+
+.cookies__boton:focus-visible,
+.cookies__mas:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .cookies {
+    padding: var(--sp-3);
+    padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cookies__caja {
+    padding: var(--sp-4);
+  }
+
+  /* Apilados: a un ancho de teléfono, tres botones en fila quedan ilegibles. */
+  .cookies__boton {
+    flex: 1 1 100%;
+  }
+}

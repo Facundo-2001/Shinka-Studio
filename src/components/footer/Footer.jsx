@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FaWhatsapp, FaInstagram, FaEnvelope, FaGithub } from 'react-icons/fa';
 import { site } from '../../seo/siteConfig.js';
+import { restablecerConsentimiento } from '../../analitica/consentimiento.js';
 import './Footer.css';
 
 const servicios = [
@@ -106,6 +107,20 @@ export default function Footer() {
       <div className="footer__bottom container">
         <p>&copy; {new Date().getFullYear()} {site.name}. Todos los derechos reservados.</p>
         <p>Impulsando el crecimiento digital de la industria nacional.</p>
+
+        {/*
+          Única vía del sitio público para volver a abrir el aviso. Hace falta
+          porque la decisión se guarda y el banner no vuelve solo: sin esto,
+          la primera respuesta sería definitiva. Olvida la decisión y borra la
+          cookie; no reactiva por su cuenta nada que se haya desactivado.
+        */}
+        <button
+          type="button"
+          className="footer__cookies"
+          onClick={restablecerConsentimiento}
+        >
+          Preferencias de cookies
+        </button>
       </div>
     </footer>
   );
