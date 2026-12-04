@@ -12,6 +12,20 @@ Sitio web institucional de Shinka Studio, hecho con React 19 + Vite.
 | `npm run preview` | Sirve `dist/` igual que lo hará el hosting real. |
 | `npm run lint` | ESLint. |
 
+## Pruebas
+
+El backend de analítica tiene un arnés de pruebas en `tests/`:
+
+```bash
+php tests/correr.php            # todo (necesita MariaDB y el PHP local)
+php tests/correr.php --puras    # solo lo que corre con php y nada más
+```
+
+La más importante es `tests/esquema.php`, que comprueba que el esquema de la
+base —que está escrito **dos veces**, en `docs/crear-base-de-datos.sql` y en
+`crear_tablas()` de `comun.php`— no pueda divergir en silencio. Ver
+`tests/README.md`.
+
 ## Cómo está armado el SEO
 
 El sitio es una SPA, y una SPA entrega un `<div id="root">` vacío: Google termina
@@ -164,6 +178,33 @@ cualquier plan de hosting compartido de Hostinger.
 El panel va a estar vacío hasta que entre la primera visita. Para probarlo,
 abrí el sitio desde el teléfono o en otro navegador y refrescá el panel.
 
+### Antes de subir una actualización: ¿hace falta migrar la base?
+
+**Si tu base se creó antes de que el código tuviera el banner de cookies,
+corré [`docs/migracion-cookies.sql`](docs/migracion-cookies.sql) en phpMyAdmin
+ANTES de subir el `dist/` nuevo.**
+
+Para saber si hace falta, en phpMyAdmin:
+
+```sql
+SHOW COLUMNS FROM visitas LIKE 'cookie_id';
+```
+
+Si no devuelve ninguna fila, corré la migración. Si devuelve una, ya está
+hecha. El archivo se puede pegar más de una vez sin romper nada.
+
+**Por qué no pasa solo.** Las columnas nuevas las agrega `migrar_columnas()`,
+que se llama desde `crear_tablas()`, que a su vez solo corre desde
+`api/instalar.php` &mdash; y el instalador **se autodesactiva en cuanto existe
+un administrador**. O sea que en cualquier instalación que ya esté andando ese
+camino no se ejecuta nunca: el `.sql` pegado a mano es el único.
+
+**Por qué importa el orden.** `track.php` está escrito para no molestar nunca
+al visitante, así que si le falta una columna **falla en silencio**: no vas a
+ver ningún error, vas a ver que el panel dejó de contar visitas. El panel sí
+te lo dice con nombre y apellido (*"a la base le falta una columna... corré
+docs/migracion-cookies.sql"*), pero recién cuando entres a mirarlo.
+
 ### Redespliegues: dos cosas que se pisan
 
 Después de la primera vez, cada `npm run build` + subida tiene dos trampas.
@@ -194,13 +235,41 @@ Los buscadores y los robots se detectan por el user agent y se guardan
 marcados: **no entran en ningún número**. El panel los informa aparte, como
 nota al pie, así se ve cuánto tráfico era automático.
 
+Y, **solo para quienes aceptan el banner de cookies**, cuánta gente vuelve al
+sitio. El panel muestra esa cifra en un bloque aparte y aclara sobre cuántos
+visitantes está calculada, porque no es comparable con el resto: se mide sobre
+un subconjunto. Al que no acepta se lo sigue contando igual, pero sin un
+identificador que sobreviva al cambio de día no hay forma de saber si volvió.
+
 ### Qué datos se guardan de las personas
 
 Ninguno que las identifique. **La IP no se guarda.** Para contar visitantes
 únicos se guarda `sha256(salt + IP + navegador + día)`: no se puede revertir y
 cambia todos los días, así que sirve para contar pero no para seguir a nadie.
-Tampoco hay cookies en el sitio público; la única cookie del dominio es la de
-sesión del panel, que solo existe mientras estás logueado.
+
+**La medición tiene dos niveles, y el segundo es opcional:**
+
+| | Nivel 1 — siempre | Nivel 2 — solo si acepta |
+| --- | --- | --- |
+| ¿Pone cookies? | No | Sí, `shinka_vid` |
+| ¿Guarda algo en el dispositivo? | No | Un número aleatorio, un año |
+| ¿Necesita permiso? | No | Sí, el banner |
+| ¿Qué habilita? | Todo lo de arriba | Solo "cuánta gente vuelve" |
+
+El número de la cookie es aleatorio y no deriva de ningún dato de la persona.
+No es publicidad, no se comparte con nadie y no se usa para nada más.
+
+**Rechazar no apaga la analítica: la deja en el nivel 1.** El banner lo dice
+con esas palabras, porque decir "rechazar todo" cuando el conteo anónimo
+continúa sería mentir. Para quedar afuera por completo, el banner ofrece una
+tercera opción, *No contar mis visitas*, que no registra nada — ni anónimo — y
+se puede deshacer desde el mismo banner.
+
+Para volver a abrir el aviso hay un enlace **Preferencias de cookies** en el
+pie del sitio. Sin él, la primera respuesta sería definitiva.
+
+La otra cookie del dominio es la de sesión del panel, que solo existe mientras
+estás logueado.
 
 El país se resuelve consultando el servicio gratuito `ipwho.is`, una vez por
 visitante y con el resultado en caché 30 días. Si preferís no consultar nada
@@ -226,7 +295,10 @@ igual, solo deja de haber país.
 | --- | --- |
 | Me olvidé la contraseña | Borrá la fila de `admin_usuarios` en phpMyAdmin y volvé a abrir `api/instalar.php`: se reactiva. |
 | Quiero borrar los datos de prueba | `TRUNCATE TABLE visitas;` en phpMyAdmin. No toca el usuario del panel. |
-| No quiero contar mis propias visitas | Desde el panel, activá el interruptor de "no registrar mis visitas". Queda guardado en ese navegador. |
+| No quiero contar mis propias visitas | Desde el panel, activá el interruptor de "no registrar mis visitas". Queda guardado en ese navegador. También se puede desde el banner de cookies, en *Más opciones*. |
+| Quiero cambiar mi respuesta al banner | Enlace *Preferencias de cookies* en el pie del sitio. Olvida la decisión y borra la cookie. |
+| La base ya existe y actualicé el código | Corré `docs/migracion-cookies.sql` en phpMyAdmin: agrega las columnas de la cookie sin tocar los datos. Si la base es nueva, no hace falta. |
+| Quiero correr las pruebas | `php tests/correr.php`. Ver `tests/README.md`. |
 | El panel dice que no hay base | Revisá los cuatro datos de `api/config.php`. Son los que figuran en hPanel → Bases de datos. |
 
 ### Desarrollo local

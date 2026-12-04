@@ -192,6 +192,8 @@ function crear_tablas(PDO $db): void
             dia             DATE            NOT NULL,
             ruta            VARCHAR(255)    NOT NULL,
             visitante_hash  CHAR(64)        NOT NULL,
+            cookie_id       CHAR(32)        NULL,
+            consentimiento  TINYINT(1)      NULL,
             origen          VARCHAR(80)     NOT NULL DEFAULT 'directo',
             referrer        VARCHAR(255)    NULL,
             dispositivo     VARCHAR(16)     NOT NULL DEFAULT 'desconocido',
@@ -204,7 +206,8 @@ function crear_tablas(PDO $db): void
             KEY idx_dia (dia, es_bot),
             KEY idx_ruta (ruta, dia),
             KEY idx_visitante (visitante_hash, dia),
-            KEY idx_origen (origen, dia)
+            KEY idx_origen (origen, dia),
+            KEY idx_cookie (cookie_id, dia)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
@@ -239,6 +242,100 @@ function crear_tablas(PDO $db): void
             PRIMARY KEY (ip_hash)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+
+    // Una base creada antes de la cookie no tiene las columnas nuevas.
+    migrar_columnas($db);
+}
+
+/**
+ * Agrega a una base ya creada las columnas que se incorporaron despues.
+ *
+ * `CREATE TABLE IF NOT EXISTS` no toca una tabla que ya existe, asi que sin
+ * esto una instalacion anterior se queda sin `cookie_id` y `track.php` falla
+ * al insertar. Y falla en silencio, porque track esta escrito para no
+ * molestar nunca al visitante: el sintoma seria "el panel no cuenta nada" sin
+ * ningun error a la vista.
+ *
+ * Es idempotente: consulta INFORMATION_SCHEMA antes de cada ALTER. A proposito
+ * NO usa `ADD COLUMN IF NOT EXISTS`, que existe en MariaDB pero no en MySQL 8
+ * y el hosting puede ser cualquiera de los dos.
+ */
+function migrar_columnas(PDO $db): void
+{
+    $columnas = [
+        'cookie_id'      => 'ALTER TABLE visitas ADD COLUMN cookie_id CHAR(32) NULL AFTER visitante_hash',
+        'consentimiento' => 'ALTER TABLE visitas ADD COLUMN consentimiento TINYINT(1) NULL AFTER cookie_id',
+    ];
+
+    $hay_columna = $db->prepare(
+        'SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+    );
+
+    foreach ($columnas as $columna => $ddl) {
+        $hay_columna->execute(['visitas', $columna]);
+        $falta = (int) $hay_columna->fetchColumn() === 0;
+
+        /**
+         * Hay que cerrar el cursor antes de seguir. La sentencia se reutiliza
+         * en la vuelta siguiente y, con prepares nativos sin buffer, un
+         * resultado a medio leer hace fallar la consulta posterior con
+         * "unbuffered queries are active".
+         */
+        $hay_columna->closeCursor();
+
+        if ($falta) {
+            $db->exec($ddl);
+        }
+    }
+
+    $hay_indice = $db->prepare(
+        'SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?'
+    );
+    $hay_indice->execute(['visitas', 'idx_cookie']);
+    $falta_indice = (int) $hay_indice->fetchColumn() === 0;
+    $hay_indice->closeCursor();
+
+    if ($falta_indice) {
+        $db->exec('ALTER TABLE visitas ADD KEY idx_cookie (cookie_id, dia)');
+    }
+}
+
+/**
+ * Valida el identificador de cookie que manda el cliente: 32 hexadecimales.
+ *
+ * Lo genera el navegador, asi que es falsificable por definicion. Por eso NO
+ * sustituye a `visitante_hash` en ninguna metrica existente ni en el tope de
+ * abuso de track.php: habilita unicamente la metrica nueva de visitantes
+ * recurrentes, que el panel informa rotulada aparte.
+ */
+function cookie_id_valido($valor): ?string
+{
+    if (!is_string($valor)) {
+        return null;
+    }
+
+    $valor = strtolower(trim($valor));
+
+    return preg_match('/^[0-9a-f]{32}$/', $valor) === 1 ? $valor : null;
+}
+
+/**
+ * Normaliza el estado de consentimiento que informa el cliente.
+ * 1 = acepto la cookie, 0 = la rechazo, null = todavia no respondio.
+ */
+function consentimiento_valido($valor): ?int
+{
+    if ($valor === 'otorgado') {
+        return 1;
+    }
+
+    if ($valor === 'rechazado') {
+        return 0;
+    }
+
+    return null;
 }
 
 // =========================================================

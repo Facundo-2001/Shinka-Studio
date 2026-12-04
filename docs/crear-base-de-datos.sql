@@ -32,11 +32,27 @@
 --  ALTERNATIVA: si preferís no tocar phpMyAdmin, `api/instalar.php` crea
 --  estas mismas cuatro tablas solo. Este archivo es para hacerlo a mano.
 --
+--  3) SI LA BASE YA EXISTE Y TIENE DATOS, ESTE ARCHIVO NO ALCANZA.
+--
+--     `CREATE TABLE IF NOT EXISTS` saltea la tabla que ya existe, así que no
+--     le agrega las columnas `cookie_id` y `consentimiento` que se
+--     incorporaron con el banner de cookies. Para eso corré
+--     `docs/migracion-cookies.sql`, que las agrega sin tocar los datos.
+--     Si la base es nueva, no hace falta: ya quedan creadas desde acá.
+--
 --
 --  QUÉ DATOS PERSONALES SE GUARDAN: ninguno. No se guarda la IP ni nada
 --  que identifique a una persona. Para contar visitantes únicos se guarda
 --  `visitante_hash`, que es sha256(sal + IP + navegador + día): no se
 --  puede revertir y cambia todos los días.
+--
+--  LA COOKIE, QUE ES OPCIONAL. Además de lo anterior, a quien acepta el
+--  banner se le guarda en el navegador una cookie con un número aleatorio
+--  (`cookie_id`), que dura un año y no deriva de ningún dato de la persona.
+--  Es lo único que sobrevive al cambio de día, y por eso lo único que
+--  permite saber cuánta gente vuelve. Quien no acepta queda con `cookie_id`
+--  en NULL y se sigue contando igual que antes de que la cookie existiera:
+--  rechazar no apaga la analítica, la deja en el conteo anónimo.
 -- =====================================================================
 
 
@@ -51,6 +67,11 @@ CREATE TABLE IF NOT EXISTS visitas (
     dia             DATE            NOT NULL,                       -- día local, para agrupar
     ruta            VARCHAR(255)    NOT NULL,                        -- '/', '/servicios', ...
     visitante_hash  CHAR(64)        NOT NULL,                        -- hash diario, no reversible
+
+    -- Las dos columnas de la cookie opcional. Van juntas a propósito:
+    -- `cookie_id` solo puede tener valor si `consentimiento` es 1.
+    cookie_id       CHAR(32)        NULL,                             -- aleatorio, persiste 1 año
+    consentimiento  TINYINT(1)      NULL,                             -- 1 aceptó / 0 rechazó / NULL no respondió
 
     origen          VARCHAR(80)     NOT NULL DEFAULT 'directo',       -- 'google', 'instagram', ...
     referrer        VARCHAR(255)    NULL,                             -- URL completa de origen
@@ -69,7 +90,8 @@ CREATE TABLE IF NOT EXISTS visitas (
     KEY idx_dia       (dia, es_bot),
     KEY idx_ruta      (ruta, dia),
     KEY idx_visitante (visitante_hash, dia),
-    KEY idx_origen    (origen, dia)
+    KEY idx_origen    (origen, dia),
+    KEY idx_cookie    (cookie_id, dia)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

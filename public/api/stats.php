@@ -204,6 +204,92 @@ try {
     ], $consulta->fetchAll());
 
     // -----------------------------------------------------
+    //  Cookie y visitantes recurrentes  (MÉTRICA NUEVA)
+    // -----------------------------------------------------
+
+    /**
+     * ATENCIÓN AL LEER ESTOS NÚMEROS: no son comparables con los de arriba.
+     *
+     * Todo lo anterior se mide sobre `visitante_hash`, que el servidor calcula
+     * para TODAS las visitas y rota cada día. Lo de acá se mide sobre
+     * `cookie_id`, que solo existe para quienes aceptaron la cookie, y que
+     * persiste entre días. Por eso:
+     *
+     *   - `identificados` es un SUBCONJUNTO de `resumen.visitantes`, nunca el
+     *     total. El panel tiene que mostrarlo diciendo sobre qué base está.
+     *   - `recurrentes` es la única métrica que la cookie habilita: sin un
+     *     identificador que sobreviva al cambio de día, no hay forma de saber
+     *     si alguien volvió. No redefine ninguna métrica previa.
+     */
+    $consulta = $db->prepare(
+        'SELECT estado, COUNT(*) AS visitantes
+           FROM (
+                SELECT visitante_hash, MAX(consentimiento) AS estado
+                  FROM visitas
+                 WHERE es_bot = 0 AND dia BETWEEN ? AND ?
+                 GROUP BY visitante_hash
+           ) AS por_visitante
+          GROUP BY estado'
+    );
+    $consulta->execute([$d, $h]);
+
+    /**
+     * `MAX()` ignora los NULL, así que da el estado más avanzado que alcanzó
+     * el visitante en el día: 1 si aceptó en algún momento, 0 si solo
+     * rechazó, NULL si nunca respondió. Hace falta porque el banner se
+     * responde a mitad de la visita y las primeras filas quedan en NULL.
+     */
+    $consentimiento = ['otorgado' => 0, 'rechazado' => 0, 'sin_responder' => 0];
+
+    foreach ($consulta->fetchAll() as $fila) {
+        $estado = $fila['estado'];
+        $clave  = $estado === null
+            ? 'sin_responder'
+            : ((int) $estado === 1 ? 'otorgado' : 'rechazado');
+
+        $consentimiento[$clave] = (int) $fila['visitantes'];
+    }
+
+    $respondieron = $consentimiento['otorgado'] + $consentimiento['rechazado'];
+
+    /**
+     * Tasa sobre quienes RESPONDIERON, no sobre el total de visitantes: con el
+     * total, la tasa bajaría sola cada vez que sube el tráfico de gente que
+     * ignora el banner, y parecería que empeoró el consentimiento.
+     */
+    $consentimiento['tasa_aceptacion'] = $respondieron > 0
+        ? round(($consentimiento['otorgado'] / $respondieron) * 100, 1)
+        : null;
+
+    $consulta = $db->prepare(
+        'SELECT COUNT(*) AS identificados,
+                COALESCE(SUM(dias > 1), 0) AS recurrentes
+           FROM (
+                SELECT cookie_id, COUNT(DISTINCT dia) AS dias
+                  FROM visitas
+                 WHERE es_bot = 0 AND cookie_id IS NOT NULL AND dia BETWEEN ? AND ?
+                 GROUP BY cookie_id
+           ) AS por_cookie'
+    );
+    $consulta->execute([$d, $h]);
+    $cookie = $consulta->fetch() ?: ['identificados' => 0, 'recurrentes' => 0];
+
+    $identificados = (int) $cookie['identificados'];
+    $recurrentes   = (int) $cookie['recurrentes'];
+
+    $cookie = [
+        'identificados'      => $identificados,
+        'recurrentes'        => $recurrentes,
+        'nuevos'             => $identificados - $recurrentes,
+        'tasa_recurrencia'   => $identificados > 0
+            ? round(($recurrentes / $identificados) * 100, 1)
+            : null,
+        'consentimiento'     => $consentimiento,
+        // Para que el panel pueda decir "sobre N de M" sin recalcular nada.
+        'visitantes_totales' => $visitantes,
+    ];
+
+    // -----------------------------------------------------
     //  Últimas visitas
     // -----------------------------------------------------
 
@@ -231,11 +317,37 @@ try {
         'dispositivos' => $dispositivos,
         'navegadores'  => $navegadores,
         'paises'       => $paises,
+        'cookie'       => $cookie,
         'recientes'    => $recientes,
         'geo_activo'   => (bool) cfg('geo'),
     ]);
 } catch (PDOException $e) {
     error_log('[shinka/stats] ' . $e->getMessage());
+
+    /**
+     * 42S22 = columna desconocida.
+     *
+     * Pasa en un caso concreto y fácil de diagnosticar mal: se subió el código
+     * nuevo a un hosting cuya base se creó antes de las columnas de la cookie.
+     * El mensaje genérico de abajo mandaría a revisar config.php o a correr
+     * instalar.php, y NINGUNA de las dos cosas lo arregla: la conexión
+     * funciona perfectamente, e instalar.php se autodesactiva en cuanto existe
+     * un administrador, así que no va a correr la migración.
+     *
+     * Vale la pena el caso aparte porque es el único aviso que va a recibir
+     * quien se olvidó de migrar: `track.php` falla en silencio por diseño, de
+     * modo que el único síntoma visible es que el panel no cuenta nada.
+     */
+    if ($e->getCode() === '42S22') {
+        error_api(
+            'falta_migracion',
+            'A la base le falta una columna que esta versión del panel necesita. '
+            . 'Corré docs/migracion-cookies.sql en phpMyAdmin y volvé a cargar '
+            . 'esta página. No se perdió ningún dato.',
+            500
+        );
+    }
+
     error_api(
         'sin_base',
         'No se pudieron leer las métricas. Revisá api/config.php o corré api/instalar.php.',

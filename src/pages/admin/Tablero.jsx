@@ -88,6 +88,7 @@ export default function Tablero({ onSesionVencida }) {
 
   const resumen = datos && datos.resumen;
   const rango = datos && datos.rango;
+  const cookie = datos && datos.cookie;
 
   /* El servidor acota `dias` a 1..365, así que un rango de un solo día es
      alcanzable aunque el selector no lo ofrezca (basta con pedirle dias=1 a
@@ -199,6 +200,56 @@ export default function Tablero({ onSesionVencida }) {
               <Ranking titulo="País" filas={datos.paises} metrica="visitantes" />
             )}
           </div>
+
+          {cookie && (
+            <section className="tablero__bloque">
+              <h2 className="tablero__subtitulo">Cookie y visitantes recurrentes</h2>
+
+              {/*
+                La advertencia va ARRIBA de las cifras, no como nota al pie.
+                Estas se miden sobre una base distinta de todo lo anterior
+                (solo quienes aceptaron la cookie), y leerlas como si fueran
+                del total es el error fácil de cometer. Abajo nadie la lee.
+              */}
+              <p className="tablero__nota">
+                Medido solo sobre quienes aceptaron la cookie:{' '}
+                {numero(cookie.identificados)} de {numero(cookie.visitantes_totales)}{' '}
+                visitantes del período. Al resto se lo sigue contando de forma
+                anónima, pero sin cookie no hay manera de saber si volvió.
+              </p>
+
+              <div className="tablero__tarjetas">
+                <TarjetaResumen
+                  etiqueta="vuelven"
+                  valor={numero(cookie.recurrentes)}
+                  pie={
+                    cookie.tasa_recurrencia === null
+                      ? 'Todavía nadie aceptó la cookie.'
+                      : `${decimal(cookie.tasa_recurrencia, 1)} % de los identificados, en más de un día`
+                  }
+                />
+                <TarjetaResumen
+                  etiqueta="aceptaron"
+                  valor={numero(cookie.consentimiento.otorgado)}
+                  pie={
+                    cookie.consentimiento.tasa_aceptacion === null
+                      ? 'Todavía nadie respondió el aviso.'
+                      : `${decimal(cookie.consentimiento.tasa_aceptacion, 1)} % de quienes respondieron`
+                  }
+                />
+                <TarjetaResumen
+                  etiqueta="rechazaron"
+                  valor={numero(cookie.consentimiento.rechazado)}
+                  pie="Se siguen contando de forma anónima"
+                />
+                <TarjetaResumen
+                  etiqueta="no respondieron"
+                  valor={numero(cookie.consentimiento.sin_responder)}
+                  pie="Incluye la primera página de cada visita"
+                />
+              </div>
+            </section>
+          )}
 
           <section className="tablero__bloque">
             <h2 className="tablero__subtitulo">Últimas visitas</h2>

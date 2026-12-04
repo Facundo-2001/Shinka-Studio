@@ -1,8 +1,16 @@
 # Estado del trabajo — Panel de analítica
 
-**Fecha:** 6 de noviembre de 2026
+**Fecha:** 6 de noviembre de 2026, actualizado el 4 de diciembre de 2026
 **Estado general:** terminado y verificado en local. **Falta subirlo a Hostinger.**
-**Nada commiteado todavía** (ver *Pendientes*).
+**Commiteado** en la rama `panel-analitica`, que todavía no está mergeada a
+`main` &mdash; **salvo el trabajo del banner de cookies del 4 de diciembre, que
+está en el árbol de trabajo sin commitear.**
+
+> **Actualización del 4 de diciembre de 2026.** Se agregó el banner de cookies
+> y la métrica de visitantes recurrentes. Eso cambia una de las decisiones de
+> diseño de la sección 2: **el sitio público ahora sí puede poner una cookie**,
+> aunque solo si la persona la acepta. Ver *Dos niveles de medición* más abajo.
+> El arnés de pruebas pasó a estar versionado en `tests/` (ver `tests/README.md`).
 
 ---
 
@@ -33,12 +41,33 @@ Visitante → página React → POST /api/track.php → MySQL
 
 Cuatro tablas: `visitas`, `admin_usuarios`, `admin_intentos`, `geo_cache`.
 
-### Tres decisiones de diseño que conviene recordar
+### Cuatro decisiones de diseño que conviene recordar
 
 - **No se guarda la IP.** Para contar visitantes únicos se guarda
   `sha256(salt + IP + navegador + día)`: no se puede revertir y cambia todos los
-  días. Sirve para contar, no para seguir a nadie. El sitio público no pone
-  cookies; la única del dominio es la de sesión del panel.
+  días. Sirve para contar, no para seguir a nadie.
+- **Dos niveles de medición, y el segundo es opcional.** Hasta el 4 de
+  diciembre de 2026 el sitio público no ponía ninguna cookie. Ahora hay dos
+  niveles:
+  - *Nivel 1, siempre.* El conteo anónimo de arriba. No pone cookies ni guarda
+    nada en el dispositivo, así que no necesita permiso.
+  - *Nivel 2, solo si la persona acepta el banner.* Una cookie propia
+    (`shinka_vid`) con un número aleatorio que dura un año y no deriva de
+    ningún dato de la persona. Se guarda en `visitas.cookie_id` y es **lo
+    único** que habilita la métrica de visitantes recurrentes: sin un
+    identificador que sobreviva al cambio de día, no hay forma de saber si
+    alguien volvió.
+
+  Consecuencia que el texto del banner dice con esas palabras: **rechazar no
+  apaga la analítica, la baja al nivel 1.** Para quedar afuera por completo
+  existe el interruptor `shinka_sin_registro`, que **gana sobre el
+  consentimiento**: quien lo activó no se registra ni habiendo aceptado la
+  cookie. Ese orden está probado en `tests/`, no lo inviertas.
+
+  `visitas.cookie_id` NO reemplaza a `visitante_hash` en ninguna métrica
+  anterior, y no podría: lo genera el navegador, así que es falsificable. El
+  tope de abuso de `track.php` sigue contando por `visitante_hash`, que lo
+  calcula el servidor.
 - **Los bots no cuentan.** Se detectan por user agent y se guardan marcados,
   fuera de todos los números. El panel los informa aparte, como nota al pie.
 - **Atribución de primer contacto.** En una SPA `document.referrer` no cambia al
@@ -111,6 +140,12 @@ administración*. Resumen:
    (Este paso no se puede hacer por SQL: la contraseña va con bcrypt y MySQL no
    sabe calcularlo.)
 6. **Borrar `api/instalar.php` del hosting.**
+
+**Y si la base YA EXISTÍA de una instalación anterior**, antes del paso 4 hay
+que correr `docs/migracion-cookies.sql` en phpMyAdmin. No alcanza con subir el
+código: `migrar_columnas()` cuelga de `crear_tablas()`, que solo corre desde
+`instalar.php`, y el instalador se autodesactiva en cuanto hay un
+administrador. Está explicado en el README, en *¿Hace falta migrar la base?*.
 
 ---
 

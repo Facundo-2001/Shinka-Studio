@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import Header from '../header/Header';
 import Footer from '../footer/Footer';
 import BotonWhatsApp from '../whatsapp/BotonWhatsApp';
+import BannerCookies from '../cookies/BannerCookies';
 import useRegistrarVisita from '../../analitica/useRegistrarVisita.js';
 import './Layout.css';
 
@@ -15,6 +16,14 @@ export default function Layout() {
   return (
     <>
       <a className="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+      {/*
+        Temprano en el DOM a propósito, aunque se dibuje abajo: así quien
+        navega con teclado o lector de pantalla se encuentra el aviso cuando
+        todavía puede decidir, y no después de recorrer todo el sitio.
+        Se dibuja solo si no hay una respuesta guardada.
+      */}
+      <BannerCookies />
 
       <Header />
 

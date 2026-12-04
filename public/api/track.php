@@ -7,10 +7,22 @@
  * calla. Un error de analítica no puede romper la página.
  *
  * Cuerpo esperado (JSON, todo opcional salvo `ruta`):
- *   { "ruta": "/servicios", "referrer": "https://www.google.com/" }
+ *   {
+ *     "ruta": "/servicios",
+ *     "referrer": "https://www.google.com/",
+ *     "consentimiento": "otorgado" | "rechazado",   // ausente = sin responder
+ *     "cookie_id": "32 hexadecimales"               // solo si otorgado
+ *   }
  *
  * Lo que NO se guarda: la IP. Se guarda un hash diario irreversible de la IP
  * para poder contar visitantes únicos sin almacenar datos personales.
+ *
+ * DOS NIVELES. El conteo anónimo (todo lo anterior) ocurre siempre: no pone
+ * cookies ni guarda nada en el dispositivo, así que no necesita permiso.
+ * `cookie_id` es la única capa que sí lo necesita, y solo habilita la métrica
+ * de visitantes recurrentes. Rechazar no apaga la analítica: la deja en el
+ * primer nivel. Para quedar afuera por completo existe el interruptor
+ * `shinka_sin_registro` del navegador, que corta antes de llamar acá.
  */
 
 declare(strict_types=1);
@@ -106,6 +118,22 @@ try {
         $referrer = '';
     }
 
+    /**
+     * Consentimiento e identificador de cookie.
+     *
+     * El identificador NO se guarda si el consentimiento no está otorgado,
+     * aunque el cuerpo lo traiga: la cookie solo puede existir con un sí
+     * explícito, y el servidor no se fía de que el cliente respete eso.
+     *
+     * Nada de arriba depende de estos dos campos. Un visitante que rechaza se
+     * sigue contando igual que antes de que existiera la cookie.
+     */
+    $consentimiento = consentimiento_valido($cuerpo['consentimiento'] ?? null);
+
+    $cookie_id = $consentimiento === 1
+        ? cookie_id_valido($cuerpo['cookie_id'] ?? null)
+        : null;
+
     $db = db();
 
     /**
@@ -146,9 +174,10 @@ try {
 
     $insertar = $db->prepare(
         'INSERT INTO visitas
-            (creado_en, dia, ruta, visitante_hash, origen, referrer,
-             dispositivo, navegador, sistema, pais_codigo, pais, es_bot)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            (creado_en, dia, ruta, visitante_hash, cookie_id, consentimiento,
+             origen, referrer, dispositivo, navegador, sistema,
+             pais_codigo, pais, es_bot)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
 
     $insertar->execute([
@@ -156,6 +185,8 @@ try {
         $dia,
         $ruta,
         $visitante,
+        $cookie_id,
+        $consentimiento,
         $origen,
         $referrer !== '' ? $referrer : null,
         $ua_datos['dispositivo'],
