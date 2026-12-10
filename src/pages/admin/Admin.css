@@ -473,6 +473,51 @@
   transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
 }
 
+/* --- Campo con el botón del ojo --- */
+
+.login__campo-con-boton {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Hueco para que el texto de la contraseña no pase por debajo del botón. */
+.login__input--con-boton {
+  padding-right: 3rem;
+}
+
+.login__ojo {
+  position: absolute;
+  right: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+
+.login__ojo svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.login__ojo:hover {
+  color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.login__ojo:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 1px;
+}
+
 .login__input:focus {
   outline: none;
   background: rgba(6, 11, 22, 0.75);
