@@ -117,6 +117,12 @@ export default function Home() {
   const { t } = useIdioma();
   const inicio = t.home;
 
+  // Los alt viven en el diccionario; acá se juntan con la estructura.
+  const imagenesHero = imagenesBanner.map((imagen, index) => ({
+    ...imagen,
+    alt: inicio.hero.alts[index],
+  }));
+
   return (
     <>
       <Seo title={t.seo.home.title} description={t.seo.home.description} path={pages.home.path} />
@@ -126,6 +132,21 @@ export default function Home() {
 
       {/* ============ HERO ============ */}
       <section className="hero">
+        {/*
+          El banner va como capa de fondo, fuera de la grilla: ocupa la
+          mitad derecha a sangre y el texto se dibuja por delante.
+        */}
+        <div className="hero__banner">
+          <BannerHero imagenes={imagenesHero} label={inicio.hero.bannerLabel} />
+
+          {/*
+            Va acá adentro y no suelto en el hero por el apilado: los
+            controles del banner se dibujan por encima de este velo, y eso
+            sólo se puede si comparten el mismo contexto.
+          */}
+          <span className="hero__velo" aria-hidden="true" />
+        </div>
+
         <div className="hero__inner container">
           <div className="hero__content">
             <p className="hero__eyebrow">{inicio.hero.eyebrow}</p>
@@ -150,16 +171,6 @@ export default function Home() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
-
-          <div className="hero__media">
-            <BannerHero
-              imagenes={imagenesBanner.map((imagen, index) => ({
-                ...imagen,
-                alt: inicio.hero.alts[index],
-              }))}
-              label={inicio.hero.bannerLabel}
-            />
           </div>
         </div>
       </section>

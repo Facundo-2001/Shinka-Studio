@@ -9,11 +9,20 @@
   color: var(--text-invert-soft);
 }
 
+/*
+  El hero es una pila de capas. De abajo hacia arriba:
+    0  la malla y el halo (::before y ::after)
+    1  el banner de imágenes, que ocupa la mitad derecha
+    2  el velo que oscurece lo justo para que el texto se lea
+    3  el texto
+*/
+
 /* Malla sutil + halo cian para dar profundidad sin recargar */
 .hero::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 0;
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
@@ -25,6 +34,7 @@
 .hero::after {
   content: '';
   position: absolute;
+  z-index: 0;
   top: -22%;
   right: -12%;
   width: 46rem;
@@ -33,14 +43,50 @@
   pointer-events: none;
 }
 
+/*
+  Mitad derecha, a sangre. Un poco más de la mitad (54%) porque el borde
+  izquierdo se desvanece: lo que se ve como imagen plena es la mitad justa.
+*/
+.hero__banner {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  width: 54%;
+}
+
+/*
+  Refuerza el desvanecido del borde izquierdo de la imagen. La máscara del
+  banner ya la hace transparente de ese lado; esto termina de asegurar el
+  contraste cuando la pantalla es angosta y el titular llega hasta ahí.
+
+  z-index 2 lo deja sobre las imágenes y bajo los controles (z-index 3),
+  que si no quedarían apagados debajo del oscurecido.
+*/
+.hero__velo {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(6, 17, 31, 0.95) 0%,
+    rgba(6, 17, 31, 0.55) 30%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
 .hero__inner {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
   align-items: center;
-  gap: clamp(2.5rem, 5vw, 4.5rem);
-  padding-block: clamp(3.5rem, 2rem + 7vw, 7rem);
+  padding-block: clamp(4rem, 2rem + 8vw, 8rem);
+  min-height: clamp(30rem, 72vh, 44rem);
+}
+
+/* El texto se queda en la mitad libre, sin pisar la imagen. */
+.hero__content {
+  max-width: 34rem;
 }
 
 .hero__eyebrow {
@@ -110,10 +156,6 @@
   border-radius: 50%;
   background: var(--accent-500);
   flex-shrink: 0;
-}
-
-.hero__media {
-  position: relative;
 }
 
 /* =========================================================
@@ -500,6 +542,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    max-width: none;
   }
 
   .hero__lead {
@@ -511,9 +554,32 @@
     justify-content: center;
   }
 
-  .hero__media {
-    order: -1;
+  /*
+    Apilado no hay mitad libre: la imagen pasa a ser el fondo de todo el
+    hero y el texto va entero encima.
+  */
+  .hero__banner {
     width: 100%;
+  }
+
+  /*
+    Y como el texto queda sobre la imagen de punta a punta, el velo deja de
+    ser lateral y oscurece parejo. Sin esto el titular es ilegible sobre
+    una captura clara, como la de Reynitas.
+  */
+  .hero__velo {
+    background: linear-gradient(
+      to bottom,
+      rgba(6, 17, 31, 0.92) 0%,
+      rgba(6, 17, 31, 0.82) 55%,
+      rgba(6, 17, 31, 0.92) 100%
+    );
+  }
+
+  /* Aire abajo para que los controles del banner no pisen la lista. */
+  .hero__inner {
+    padding-bottom: clamp(5.5rem, 4rem + 6vw, 8rem);
+    min-height: 0;
   }
 
   .proceso__grid {
