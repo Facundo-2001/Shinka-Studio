@@ -2,13 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIdioma } from '../../i18n/idioma.js';
 import './Carrusel.css';
 
-export default function Carrusel({
-  images = [],
-  autoPlay = true,
-  interval = 4500,
-  label,
-  priority = false,
-}) {
+export default function Carrusel({ images = [], interval = 4500, label }) {
   const { t } = useIdioma();
   // Sin `label` propia cae al texto genérico del idioma activo, no a uno fijo.
   const etiqueta = label || t.carrusel.galeria;
@@ -29,7 +23,7 @@ export default function Carrusel({
   const prev = useCallback(() => goTo(currentIndex - 1), [currentIndex, goTo]);
 
   useEffect(() => {
-    if (!autoPlay || isPaused || images.length <= 1) return undefined;
+    if (isPaused || images.length <= 1) return undefined;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -38,7 +32,7 @@ export default function Carrusel({
 
     const timer = setInterval(next, interval);
     return () => clearInterval(timer);
-  }, [autoPlay, isPaused, interval, images.length, next]);
+  }, [isPaused, interval, images.length, next]);
 
   if (images.length === 0) return null;
 
@@ -64,20 +58,21 @@ export default function Carrusel({
             typeof img === 'string'
               ? `${etiqueta} ${index + 1}`
               : img.alt || `${etiqueta} ${index + 1}`;
-          const eager = priority && index === 0;
-
           return (
             <div
               className="carrusel__slide"
               key={src}
               aria-hidden={index !== currentIndex}
             >
+              {/*
+                Siempre diferidas: el único carrusel que queda es el del
+                portfolio, que está bien abajo de la primera pantalla.
+              */}
               <img
                 src={src}
                 alt={alt}
-                loading={eager ? 'eager' : 'lazy'}
-                decoding={eager ? 'sync' : 'async'}
-                fetchPriority={eager ? 'high' : 'auto'}
+                loading="lazy"
+                decoding="async"
                 width="1280"
                 height="720"
               />

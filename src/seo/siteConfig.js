@@ -63,5 +63,3 @@ export const pages = {
     changefreq: 'monthly',
   },
 };
-
-export const routeList = Object.values(pages);
