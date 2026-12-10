@@ -116,11 +116,6 @@
   position: relative;
 }
 
-.hero__media .carrusel {
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
 /* =========================================================
    FRANJA DE DIFERENCIALES
 ========================================================= */

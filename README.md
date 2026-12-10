@@ -60,11 +60,47 @@ sigue siendo instantánea.
 | Dominio, teléfono, email, redes | `src/seo/siteConfig.js` |
 | Título y descripción de una página | `src/seo/siteConfig.js` (objeto `pages`) |
 | Datos estructurados (schema.org) | `src/seo/schemas.js` |
+| Cualquier texto del sitio público | `src/i18n/es.js` **y** `src/i18n/en.js` |
 | Colores, tipografías, espaciados | `src/styles/tokens.css` |
 
 > **Importante:** si agregás una ruta nueva al router, agregala también a `pages`
 > en `src/seo/siteConfig.js`. Si no, no se va a prerenderizar ni va a entrar en
 > el sitemap.
+
+## Idiomas (ES / EN)
+
+El sitio público se lee en español y en inglés. El botón **ES / EN** vive en el
+header, al lado de la hamburguesa, y la elección se guarda en el navegador
+(`localStorage`, clave `shinka_idioma`). El panel de `/admin` queda siempre en
+español: es una pantalla interna.
+
+```
+src/i18n/
+  es.js              ← todos los textos en español (la versión de referencia)
+  en.js              ← los mismos textos en inglés, con las mismas claves
+  idioma.js          ← store del idioma activo + hook useIdioma()
+  IdiomaProvider.jsx ← pone el idioma al alcance de todo el árbol
+```
+
+En los componentes no hay texto suelto: se lee del diccionario del idioma activo.
+
+```jsx
+const { t } = useIdioma();
+<h1>{t.home.hero.titulo}</h1>
+```
+
+Tres cosas a tener en cuenta al tocarlo:
+
+- **Las dos tablas tienen que tener las mismas claves.** Si agregás algo en
+  `es.js` y te olvidás de `en.js`, en inglés se ve `undefined`.
+- **El idioma no cambia la URL.** Es la misma ruta con otro texto, así que los
+  enlaces compartidos siguen funcionando y el sitemap sigue siendo uno solo. El
+  español es la versión canónica: es la que prerenderiza el build y la que
+  indexa Google. Si alguna vez se quiere posicionar la versión en inglés, hay
+  que darle URLs propias (`/en/...`) y etiquetas `hreflang`.
+- **El primer render es siempre en español**, igual que el HTML estático, y la
+  preferencia guardada se aplica al terminar la hidratación. Eso es a propósito:
+  está explicado en el encabezado de `src/i18n/idioma.js`.
 
 ## Publicación
 

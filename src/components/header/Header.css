@@ -38,6 +38,23 @@
   transform: scale(1.03);
 }
 
+/* --- Idioma + hamburguesa --- */
+
+.header__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+}
+
+/* En escritorio el menú se corre a la derecha para quedar pegado al botón
+   de idioma: sin esto, `space-between` lo dejaría flotando en el medio. */
+@media (min-width: 901px) {
+  .nav {
+    margin-left: auto;
+  }
+}
+
 /* --- Botón hamburguesa --- */
 
 .header__burger {

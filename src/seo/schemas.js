@@ -59,11 +59,16 @@ export const websiteSchema = {
   publisher: { '@id': `${SITE_URL}/#organizacion` },
 };
 
-export function breadcrumbSchema(trail) {
+/**
+ * `inicio` es la etiqueta de la primera miga. Llega por parámetro porque el
+ * sitio se lee en dos idiomas: lo que el visitante ve y lo que declara el
+ * JSON-LD tienen que coincidir.
+ */
+export function breadcrumbSchema(trail, inicio = 'Inicio') {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [{ name: 'Inicio', path: '/' }, ...trail].map((item, index) => ({
+    itemListElement: [{ name: inicio, path: '/' }, ...trail].map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,

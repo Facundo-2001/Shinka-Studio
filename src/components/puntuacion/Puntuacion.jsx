@@ -1,3 +1,4 @@
+import { useIdioma } from '../../i18n/idioma.js';
 import './Puntuacion.css';
 
 /**
@@ -5,11 +6,13 @@ import './Puntuacion.css';
  * para lectores de pantalla además de mostrarlo visualmente.
  */
 export default function Puntuacion({ puntuacion = 0, total = 5 }) {
+  const { t } = useIdioma();
+
   return (
     <div
       className="puntuacion"
       role="img"
-      aria-label={`Calificación: ${puntuacion} de ${total} estrellas`}
+      aria-label={t.puntuacion.aria(puntuacion, total)}
     >
       {Array.from({ length: total }, (_, index) => (
         <span

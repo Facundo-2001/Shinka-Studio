@@ -5,69 +5,59 @@ import Seo from '../../seo/Seo.jsx';
 import JsonLd from '../../seo/JsonLd.jsx';
 import { breadcrumbSchema } from '../../seo/schemas.js';
 import { pages, site, SITE_URL } from '../../seo/siteConfig.js';
+import { useIdioma } from '../../i18n/idioma.js';
 import './Contacto.css';
 
+/**
+ * Estructura de los canales. El título y la nota de cada uno salen de
+ * `contacto.canales[clave]` en src/i18n/*.js; el dato que se muestra
+ * (teléfono, email, usuario) es el mismo en los dos idiomas.
+ */
 const canales = [
   {
+    clave: 'whatsapp',
     icono: FaWhatsapp,
-    titulo: 'WhatsApp',
     detalle: site.phoneDisplay,
-    nota: 'La vía más rápida. Respondemos en el día.',
     href: `https://wa.me/${site.whatsapp}`,
     externo: true,
     destacado: true,
   },
   {
+    clave: 'email',
     icono: FaEnvelope,
-    titulo: 'Email',
     detalle: site.email,
-    nota: 'Ideal para enviarnos material o documentación.',
     href: `mailto:${site.email}`,
   },
   {
+    clave: 'telefono',
     icono: FaPhone,
-    titulo: 'Teléfono',
     detalle: site.phoneDisplay,
-    nota: 'Lunes a viernes, de 9 a 19 h.',
     href: `tel:${site.phone}`,
   },
   {
+    clave: 'instagram',
     icono: FaInstagram,
-    titulo: 'Instagram',
     detalle: '@shinkastudio_',
-    nota: 'Mirá nuestros últimos trabajos.',
     href: site.instagram,
     externo: true,
   },
 ];
 
-const tiposProyecto = [
-  'Landing page',
-  'Tienda online / E-commerce',
-  'Sistema a medida',
-  'Rediseño de un sitio existente',
-  'Todavía no lo tengo definido',
-];
-
-const contactPageSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'ContactPage',
-  name: 'Contacto | Shinka Studio',
-  url: `${SITE_URL}/contacto`,
-  description:
-    'Canales de contacto de Shinka Studio: WhatsApp, email, teléfono e Instagram. Presupuestos sin cargo para toda Argentina.',
-  mainEntity: { '@id': `${SITE_URL}/#organizacion` },
-};
-
-const estadoInicial = { nombre: '', email: '', tipo: tiposProyecto[0], mensaje: '' };
-
 export default function Contacto() {
-  const meta = pages.contacto;
-  const [form, setForm] = useState(estadoInicial);
+  const { t } = useIdioma();
+  const copy = t.contacto;
+  const formulario = copy.formulario;
+
+  /*
+    El tipo de proyecto se guarda como ÍNDICE y no como texto: si la persona
+    cambia de idioma con el formulario a medio llenar, la opción elegida
+    sigue siendo la misma y se traduce con el resto.
+  */
+  const [form, setForm] = useState({ nombre: '', email: '', tipo: 0, mensaje: '' });
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((previo) => ({ ...previo, [name]: value }));
+    setForm((previo) => ({ ...previo, [name]: name === 'tipo' ? Number(value) : value }));
   };
 
   // Sin backend: armamos el mensaje y abrimos WhatsApp con todo pre-cargado.
@@ -75,9 +65,9 @@ export default function Contacto() {
     event.preventDefault();
 
     const texto = [
-      `Hola Shinka Studio, soy ${form.nombre.trim()}.`,
-      `Tipo de proyecto: ${form.tipo}.`,
-      form.email.trim() ? `Mi email: ${form.email.trim()}.` : null,
+      formulario.mensaje.saludo(form.nombre.trim()),
+      formulario.mensaje.tipo(formulario.tipos[form.tipo]),
+      form.email.trim() ? formulario.mensaje.email(form.email.trim()) : null,
       '',
       form.mensaje.trim(),
     ]
@@ -91,22 +81,34 @@ export default function Contacto() {
     );
   };
 
+  const contactPageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    name: t.seo.contacto.title,
+    url: `${SITE_URL}/contacto`,
+    description: t.seo.contacto.description,
+    inLanguage: t.lang,
+    mainEntity: { '@id': `${SITE_URL}/#organizacion` },
+  };
+
   return (
     <>
-      <Seo title={meta.title} description={meta.description} path={meta.path} />
-      <JsonLd data={breadcrumbSchema([{ name: 'Contacto', path: '/contacto' }])} />
+      <Seo
+        title={t.seo.contacto.title}
+        description={t.seo.contacto.description}
+        path={pages.contacto.path}
+      />
+      <JsonLd
+        data={breadcrumbSchema([{ name: t.nav.contacto, path: '/contacto' }], t.nav.inicio)}
+      />
       <JsonLd data={contactPageSchema} />
 
       {/* ============ ENCABEZADO ============ */}
       <section className="page-hero">
         <div className="container page-hero__inner">
-          <span className="eyebrow">Contacto</span>
-          <h1>Pedí tu presupuesto sin cargo</h1>
-          <p className="page-hero__lead">
-            Contanos qué necesitás y te respondemos en menos de 24 horas hábiles con
-            una propuesta concreta: alcance, plazos y precio. Atendemos a clientes de
-            toda la Argentina.
-          </p>
+          <span className="eyebrow">{copy.hero.eyebrow}</span>
+          <h1>{copy.hero.titulo}</h1>
+          <p className="page-hero__lead">{copy.hero.lead}</p>
         </div>
       </section>
 
@@ -115,13 +117,13 @@ export default function Contacto() {
         <div className="container contacto">
           <div className="contacto__canales">
             <div className="section-head section-head--left">
-              <span className="eyebrow">Escribinos</span>
-              <h2>Elegí el canal que prefieras</h2>
+              <span className="eyebrow">{copy.canales.eyebrow}</span>
+              <h2>{copy.canales.titulo}</h2>
             </div>
 
             <ul className="canales">
-              {canales.map(({ icono: Icono, titulo, detalle, nota, href, externo, destacado }) => (
-                <li key={titulo}>
+              {canales.map(({ clave, icono: Icono, detalle, href, externo, destacado }) => (
+                <li key={clave}>
                   <a
                     className={`canal ${destacado ? 'canal--destacado' : ''}`}
                     href={href}
@@ -129,9 +131,9 @@ export default function Contacto() {
                   >
                     <span className="canal__icon"><Icono aria-hidden="true" /></span>
                     <span className="canal__body">
-                      <span className="canal__titulo">{titulo}</span>
+                      <span className="canal__titulo">{copy.canales[clave].titulo}</span>
                       <span className="canal__detalle">{detalle}</span>
-                      <span className="canal__nota">{nota}</span>
+                      <span className="canal__nota">{copy.canales[clave].nota}</span>
                     </span>
                   </a>
                 </li>
@@ -140,69 +142,66 @@ export default function Contacto() {
           </div>
 
           <div className="contacto__form-wrap">
-            <h2 className="contacto__form-title">Contanos sobre tu proyecto</h2>
-            <p className="contacto__form-text">
-              Completá el formulario y se abrirá WhatsApp con tu consulta ya
-              redactada. Solo tenés que enviarla.
-            </p>
+            <h2 className="contacto__form-title">{formulario.titulo}</h2>
+            <p className="contacto__form-text">{formulario.texto}</p>
 
             <form className="form" onSubmit={handleSubmit}>
               <div className="form__group">
-                <label htmlFor="nombre">Nombre y apellido *</label>
+                <label htmlFor="nombre">{formulario.labelNombre}</label>
                 <input
                   id="nombre"
                   name="nombre"
                   type="text"
                   required
                   autoComplete="name"
-                  placeholder="Ej.: María González"
+                  placeholder={formulario.placeholderNombre}
                   value={form.nombre}
                   onChange={handleChange}
                 />
               </div>
 
               <div className="form__group">
-                <label htmlFor="email">Email</label>
+                <label htmlFor="email">{formulario.labelEmail}</label>
                 <input
                   id="email"
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="tunombre@ejemplo.com"
+                  placeholder={formulario.placeholderEmail}
                   value={form.email}
                   onChange={handleChange}
                 />
               </div>
 
               <div className="form__group">
-                <label htmlFor="tipo">¿Qué necesitás?</label>
+                <label htmlFor="tipo">{formulario.labelTipo}</label>
                 <select id="tipo" name="tipo" value={form.tipo} onChange={handleChange}>
-                  {tiposProyecto.map((tipo) => (
-                    <option key={tipo} value={tipo}>{tipo}</option>
+                  {formulario.tipos.map((tipo, index) => (
+                    <option key={tipo} value={index}>{tipo}</option>
                   ))}
                 </select>
               </div>
 
               <div className="form__group">
-                <label htmlFor="mensaje">Contanos un poco más *</label>
+                <label htmlFor="mensaje">{formulario.labelMensaje}</label>
                 <textarea
                   id="mensaje"
                   name="mensaje"
                   rows="5"
                   required
-                  placeholder="A qué se dedica tu negocio, qué querés lograr con el sitio, si ya tenés dominio..."
+                  placeholder={formulario.placeholderMensaje}
                   value={form.mensaje}
                   onChange={handleChange}
                 />
               </div>
 
               <Boton type="submit" variant="primary" size="lg" className="form__submit">
-                Enviar por WhatsApp
+                {formulario.submit}
               </Boton>
 
               <p className="form__nota">
-                ¿Preferís el correo?{' '}
-                <a href={`mailto:${site.email}`}>Escribinos a {site.email}</a>
+                {formulario.notaAntes}{' '}
+                <a href={`mailto:${site.email}`}>{formulario.notaEnlace(site.email)}</a>
               </p>
             </form>
           </div>

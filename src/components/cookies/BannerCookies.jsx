@@ -13,6 +13,7 @@ import {
   registroDesactivado,
   suscribir as suscribirRegistro,
 } from '../../analitica/preferencias.js';
+import { useIdioma } from '../../i18n/idioma.js';
 import './BannerCookies.css';
 
 /**
@@ -33,6 +34,7 @@ import './BannerCookies.css';
  * sí, y acá el no tiene consecuencias chicas y honestas.
  */
 export default function BannerCookies() {
+  const { t } = useIdioma();
   const estado = useSyncExternalStore(suscribir, leerConsentimiento, leerEnServidor);
 
   /**
@@ -87,13 +89,10 @@ export default function BannerCookies() {
   if (sinRegistro) {
     return caja(
       <>
-        <h2 id={titulo} className="cookies__titulo">Tus visitas no se cuentan</h2>
+        <h2 id={titulo} className="cookies__titulo">{t.cookies.fueraTitulo}</h2>
 
         <div id={descripcion} className="cookies__texto">
-          <p>
-            Pediste quedar afuera de la medición y lo estamos respetando: no se
-            registra nada de tu navegación, ni de forma anónima.
-          </p>
+          <p>{t.cookies.fueraTexto}</p>
         </div>
 
         <div className="cookies__acciones">
@@ -102,7 +101,7 @@ export default function BannerCookies() {
             className="cookies__boton cookies__boton--si"
             onClick={() => definirRegistroDesactivado(false)}
           >
-            Volver a contar mis visitas
+            {t.cookies.fueraVolver}
           </button>
 
           <button
@@ -110,7 +109,7 @@ export default function BannerCookies() {
             className="cookies__boton cookies__boton--no"
             onClick={rechazarConsentimiento}
           >
-            Dejarlo así
+            {t.cookies.fueraDejar}
           </button>
         </div>
       </>,
@@ -125,27 +124,14 @@ export default function BannerCookies() {
 
   return caja(
     <>
-      <h2 id={titulo} className="cookies__titulo">Cookies y medición de visitas</h2>
+      <h2 id={titulo} className="cookies__titulo">{t.cookies.titulo}</h2>
 
       <div id={descripcion} className="cookies__texto">
-        <p>
-          Medimos las visitas de forma anónima siempre: qué páginas se leen y
-          desde dónde llegan. No guardamos tu IP ni nada que te identifique.
-        </p>
-        <p>
-          Si aceptás, además guardamos una cookie con un número aleatorio que
-          dura un año. Es lo único que nos permite saber cuánta gente vuelve.
-          No es publicidad y no se comparte con nadie.
-        </p>
+        <p>{t.cookies.texto1}</p>
+        <p>{t.cookies.texto2}</p>
       </div>
 
-      {detalle && (
-        <p className="cookies__detalle">
-          Si preferís quedar afuera por completo, podés pedir que no se cuenten
-          tus visitas: no se registra nada, ni de forma anónima. La preferencia
-          se guarda en este navegador y podés volver a cambiarla desde acá.
-        </p>
-      )}
+      {detalle && <p className="cookies__detalle">{t.cookies.detalle}</p>}
 
       <div className="cookies__acciones">
         <button
@@ -153,7 +139,7 @@ export default function BannerCookies() {
           className="cookies__boton cookies__boton--si"
           onClick={otorgarConsentimiento}
         >
-          Aceptar la cookie
+          {t.cookies.aceptar}
         </button>
 
         <button
@@ -161,7 +147,7 @@ export default function BannerCookies() {
           className="cookies__boton cookies__boton--no"
           onClick={rechazarConsentimiento}
         >
-          Seguir sin cookies
+          {t.cookies.rechazar}
         </button>
 
         {detalle ? (
@@ -170,7 +156,7 @@ export default function BannerCookies() {
             className="cookies__boton cookies__boton--fuera"
             onClick={noContar}
           >
-            No contar mis visitas
+            {t.cookies.noContar}
           </button>
         ) : (
           <button
@@ -179,7 +165,7 @@ export default function BannerCookies() {
             aria-expanded="false"
             onClick={() => setDetalle(true)}
           >
-            Más opciones
+            {t.cookies.masOpciones}
           </button>
         )}
       </div>

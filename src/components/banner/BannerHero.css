@@ -1,0 +1,198 @@
+/* =========================================================
+   Banner del hero
+========================================================= */
+
+.banner {
+  position: relative;
+  width: 100%;
+}
+
+/*
+  El marco fija la proporción: 16/9, la de las capturas de escritorio, que
+  son la mayoría de las piezas. Las dos fotos verticales que quedan se
+  recortan a una franja, igual que hacía el carrusel anterior.
+*/
+.banner__marco {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--brand-950);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8);
+}
+
+/* Todas apiladas en el mismo lugar; sólo cambia la opacidad. */
+.banner__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 900ms var(--ease), transform 7s linear;
+  will-change: opacity;
+}
+
+.banner__img.is-visible {
+  opacity: 1;
+  /* Deriva lentísima mientras está a la vista: da vida sin distraer. */
+  transform: scale(1);
+}
+
+.banner__velo {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(to top, rgba(6, 17, 31, 0.85), transparent);
+  pointer-events: none;
+}
+
+/* --- Controles --- */
+
+.banner__controles {
+  position: absolute;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.banner__pausa {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background var(--t-fast), transform var(--t-fast);
+}
+
+.banner__pausa:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.banner__pausa:active {
+  transform: scale(0.94);
+}
+
+.banner__pausa-icono svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.banner__puntos {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.banner__puntos li {
+  flex: 1;
+}
+
+/*
+  Barras, no bolitas: la activa puede mostrar cuánto falta para el cambio
+  sin agregar ningún elemento más, y de paso el área de clic es más grande.
+*/
+.banner__punto {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+  border: none;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+/* Área de toque cómoda sin engordar la barra: WCAG pide 24x24 como mínimo. */
+.banner__punto::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+
+.banner__punto:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.banner__punto.is-activo {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.banner__punto-progreso {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  width: 0;
+  background: var(--accent-400);
+  border-radius: inherit;
+  animation: banner-progreso linear forwards;
+}
+
+@keyframes banner-progreso {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+.banner__pausa:focus-visible,
+.banner__punto:focus-visible {
+  outline: 2px solid var(--accent-400);
+  outline-offset: 3px;
+}
+
+/* =========================================================
+   Menos movimiento
+
+   El componente ya deja de rotar solo; acá se apagan además la fundida y
+   la deriva, que es la parte que molesta a quien pidió menos movimiento.
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .banner__img {
+    transition: opacity 1ms;
+    transform: none;
+  }
+
+  .banner__img.is-visible {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   Pantallas chicas
+========================================================= */
+
+@media (max-width: 900px) {
+  .banner__marco {
+    border-radius: var(--r-lg);
+  }
+}
+
+@media (max-width: 520px) {
+  .banner__controles {
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: var(--sp-3);
+  }
+}

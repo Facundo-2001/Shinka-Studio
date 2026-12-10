@@ -4,9 +4,12 @@ import Footer from '../footer/Footer';
 import BotonWhatsApp from '../whatsapp/BotonWhatsApp';
 import BannerCookies from '../cookies/BannerCookies';
 import useRegistrarVisita from '../../analitica/useRegistrarVisita.js';
+import { useIdioma } from '../../i18n/idioma.js';
 import './Layout.css';
 
 export default function Layout() {
+  const { t } = useIdioma();
+
   /**
    * Registro de visitas. Va acá y no en App para que el panel (/admin, que
    * está fuera del Layout) no se cuente a sí mismo.
@@ -15,7 +18,7 @@ export default function Layout() {
 
   return (
     <>
-      <a className="skip-link" href="#contenido">Saltar al contenido principal</a>
+      <a className="skip-link" href="#contenido">{t.layout.saltarContenido}</a>
 
       {/*
         Temprano en el DOM a propósito, aunque se dibuje abajo: así quien

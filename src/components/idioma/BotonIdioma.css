@@ -1,0 +1,39 @@
+/* =========================================================
+   Botón de idioma ES / EN
+========================================================= */
+
+.idioma {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0.7rem;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.idioma:hover {
+  border-color: var(--brand-400);
+  background: var(--brand-50);
+}
+
+.idioma__opcion {
+  transition: color var(--t-fast);
+}
+
+.idioma__opcion.is-activo {
+  color: var(--brand-700);
+}
+
+.idioma__separador {
+  color: var(--line);
+}

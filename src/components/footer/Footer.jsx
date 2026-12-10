@@ -2,16 +2,12 @@ import { Link } from 'react-router-dom';
 import { FaWhatsapp, FaInstagram, FaEnvelope, FaGithub } from 'react-icons/fa';
 import { site } from '../../seo/siteConfig.js';
 import { restablecerConsentimiento } from '../../analitica/consentimiento.js';
+import { useIdioma } from '../../i18n/idioma.js';
 import './Footer.css';
 
-const servicios = [
-  'Landing pages',
-  'Tiendas online / E-commerce',
-  'Sistemas de gestión a medida',
-  'Rediseño y optimización SEO',
-];
-
 export default function Footer() {
+  const { t } = useIdioma();
+
   return (
     <footer className="footer">
       <div className="footer__inner container">
@@ -24,16 +20,13 @@ export default function Footer() {
             className="footer__logo"
             loading="lazy"
           />
-          <p className="footer__tagline">
-            Estudio argentino de diseño y desarrollo web. Hacemos que tu negocio se
-            vea tan bien como lo que ofrece.
-          </p>
+          <p className="footer__tagline">{t.footer.tagline}</p>
 
-          <ul className="footer__social" aria-label="Redes sociales">
+          <ul className="footer__social" aria-label={t.footer.redesAria}>
             <li>
               <a
                 href={`https://wa.me/${site.whatsapp}`}
-                aria-label="Escribinos por WhatsApp"
+                aria-label={t.footer.whatsappAria}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -43,7 +36,7 @@ export default function Footer() {
             <li>
               <a
                 href={site.instagram}
-                aria-label="Seguinos en Instagram"
+                aria-label={t.footer.instagramAria}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -51,14 +44,14 @@ export default function Footer() {
               </a>
             </li>
             <li>
-              <a href={`mailto:${site.email}`} aria-label="Enviarnos un email">
+              <a href={`mailto:${site.email}`} aria-label={t.footer.emailAria}>
                 <FaEnvelope aria-hidden="true" />
               </a>
             </li>
             <li>
               <a
                 href={site.github}
-                aria-label="Ver nuestro GitHub"
+                aria-label={t.footer.githubAria}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -68,27 +61,27 @@ export default function Footer() {
           </ul>
         </div>
 
-        <nav className="footer__col" aria-label="Enlaces del sitio">
-          <h2 className="footer__title">Navegación</h2>
+        <nav className="footer__col" aria-label={t.footer.enlacesAria}>
+          <h2 className="footer__title">{t.footer.tituloNavegacion}</h2>
           <ul className="footer__list">
-            <li><Link to="/">Inicio</Link></li>
-            <li><Link to="/servicios">Servicios</Link></li>
-            <li><Link to="/sobre-nosotros">Sobre nosotros</Link></li>
-            <li><Link to="/contacto">Contacto</Link></li>
+            <li><Link to="/">{t.footer.enlaceInicio}</Link></li>
+            <li><Link to="/servicios">{t.footer.enlaceServicios}</Link></li>
+            <li><Link to="/sobre-nosotros">{t.footer.enlaceNosotros}</Link></li>
+            <li><Link to="/contacto">{t.footer.enlaceContacto}</Link></li>
           </ul>
         </nav>
 
         <div className="footer__col">
-          <h2 className="footer__title">Servicios</h2>
+          <h2 className="footer__title">{t.footer.tituloServicios}</h2>
           <ul className="footer__list footer__list--plain">
-            {servicios.map((servicio) => (
+            {t.footer.servicios.map((servicio) => (
               <li key={servicio}>{servicio}</li>
             ))}
           </ul>
         </div>
 
         <div className="footer__col">
-          <h2 className="footer__title">Contacto</h2>
+          <h2 className="footer__title">{t.footer.tituloContacto}</h2>
           <ul className="footer__list">
             <li>
               <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer">
@@ -98,15 +91,15 @@ export default function Footer() {
             <li>
               <a href={`mailto:${site.email}`}>{site.email}</a>
             </li>
-            <li className="footer__plain">Atendemos toda Argentina</li>
-            <li className="footer__plain">Lun a Vie, 9 a 19 h</li>
+            <li className="footer__plain">{t.footer.alcance}</li>
+            <li className="footer__plain">{t.footer.horario}</li>
           </ul>
         </div>
       </div>
 
       <div className="footer__bottom container">
-        <p>&copy; {new Date().getFullYear()} {site.name}. Todos los derechos reservados.</p>
-        <p>Impulsando el crecimiento digital de la industria nacional.</p>
+        <p>&copy; {new Date().getFullYear()} {site.name}. {t.footer.derechos}</p>
+        <p>{t.footer.lema}</p>
 
         {/*
           Única vía del sitio público para volver a abrir el aviso. Hace falta
@@ -119,7 +112,7 @@ export default function Footer() {
           className="footer__cookies"
           onClick={restablecerConsentimiento}
         >
-          Preferencias de cookies
+          {t.footer.cookies}
         </button>
       </div>
     </footer>

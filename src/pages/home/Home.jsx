@@ -1,209 +1,164 @@
 import { FaRocket, FaStore, FaCogs, FaPenNib, FaMobileAlt, FaGem } from 'react-icons/fa';
 import Boton from '../../components/boton/Boton.jsx';
 import Carrusel from '../../components/carrusel/Carrusel.jsx';
+import BannerHero from '../../components/banner/BannerHero.jsx';
 import Puntuacion from '../../components/puntuacion/Puntuacion.jsx';
 import Reveal from '../../components/reveal/Reveal.jsx';
 import Seo from '../../seo/Seo.jsx';
 import JsonLd from '../../seo/JsonLd.jsx';
 import { organizationSchema, websiteSchema, faqSchema } from '../../seo/schemas.js';
 import { pages, site } from '../../seo/siteConfig.js';
+import { useIdioma } from '../../i18n/idioma.js';
 import './Home.css';
 
-const heroImages = [
-  { src: '/images/home1.jpg', alt: 'Diseño web profesional desarrollado por Shinka Studio' },
-  { src: '/images/home2.jpg', alt: 'Sitio web responsive creado por Shinka Studio' },
-  { src: '/images/home3.jpg', alt: 'Desarrollo de tienda online a medida por Shinka Studio' },
+/* =========================================================
+   Inicio.
+
+   Lo que está acá es la ESTRUCTURA (qué imagen, qué icono, qué enlace);
+   los textos y los `alt` viven en src/i18n/es.js y src/i18n/en.js y se
+   combinan por posición o por id. Así agregar un cliente o un servicio es
+   un cambio en un solo lugar de cada lado y nunca queda media traducción.
+========================================================= */
+
+/*
+  Banner del hero. Arranca con una captura de un sitio real: es lo que se
+  ve al entrar y lo que mejor explica a qué se dedica el estudio.
+
+  Son todas apaisadas, para que entren enteras en el marco de 16/9. Las dos
+  fotos verticales que había antes quedaban recortadas a una franja, así
+  que salieron. `foco` es hacia dónde tira el recorte cuando la proporción
+  de la imagen no coincide con la del marco; queda a mano por si más
+  adelante se suma una que no sea 16/9.
+*/
+const imagenesBanner = [
+  { src: '/images/hero-hamouis.jpg', foco: 'center' },
+  { src: '/images/home1.jpg', foco: 'center' },
+  { src: '/images/hero-serviciotecnicopdc.jpg', foco: 'center' },
+  { src: '/images/hero-reynitas.jpg', foco: 'center' },
 ];
 
-const servicios = [
-  {
-    icono: FaRocket,
-    titulo: 'Landing Pages',
-    texto:
-      'Una sola vista, cuidada al detalle, para que la primera impresión alcance. Ideales para presentar un servicio o una campaña.',
-    imagen: '/images/landingpage.jpg',
-    alt: 'Diseño de landing page optimizada para conversión',
-  },
-  {
-    icono: FaStore,
-    titulo: 'Tiendas Online',
-    texto:
-      'Un catálogo donde tus productos se lucen como merecen, con carrito y pagos online. Vender también es cuestión de cómo se ve.',
-    imagen: '/images/ecommerce.png',
-    alt: 'Desarrollo de tienda online con carrito y pasarela de pago',
-  },
-  {
-    icono: FaCogs,
-    titulo: 'Sistemas a Medida',
-    texto:
-      'Paneles y aplicaciones de gestión con una interfaz clara y agradable de usar, no la típica planilla gris.',
-    imagen: '/images/sistemascompletos.png',
-    alt: 'Sistema de gestión web a medida para empresas',
-  },
+const iconosServicios = [FaRocket, FaStore, FaCogs];
+const imagenesServicios = [
+  '/images/landingpage.jpg',
+  '/images/ecommerce.png',
+  '/images/sistemascompletos.png',
 ];
 
-const diferenciales = [
-  {
-    icono: FaPenNib,
-    titulo: 'Diseño propio, no plantillas',
-    texto: 'Cada sitio se dibuja desde cero para tu marca. Ningún otro negocio va a tener uno igual al tuyo.',
-  },
-  {
-    icono: FaMobileAlt,
-    titulo: 'Impecable en toda pantalla',
-    texto: 'La misma prolijidad en celular, tablet y escritorio. Nada se corre, nada se rompe, nada queda a medias.',
-  },
-  {
-    icono: FaGem,
-    titulo: 'Cuidado en el detalle',
-    texto: 'Tipografía, color y espacios elegidos uno por uno. Y carga veloz, porque una web lenta arruina el mejor diseño.',
-  },
-];
+const iconosDiferenciales = [FaPenNib, FaMobileAlt, FaGem];
 
-const proceso = [
-  { paso: '01', titulo: 'Conversamos', texto: 'Entendemos tu negocio, tus clientes y qué necesitás lograr con el sitio.' },
-  { paso: '02', titulo: 'Diseñamos', texto: 'Armamos la propuesta visual y la estructura de contenidos para que la apruebes.' },
-  { paso: '03', titulo: 'Desarrollamos', texto: 'Programamos el diseño tal cual lo aprobaste, prolijo en cada pantalla.' },
-  { paso: '04', titulo: 'Publicamos', texto: 'Lo ponemos online, lo medimos y te acompañamos después del lanzamiento.' },
-];
+const pasos = ['01', '02', '03', '04'];
 
 const clientes = [
   {
+    id: 'pdc',
     nombre: 'Servicio Técnico PDC',
-    rubro: 'Web de reparación de línea blanca a domicilio en la Riviera Maya',
     url: 'https://serviciotecnicopdc.vercel.app',
     puntuacion: 5,
     imagenes: [
-      { src: '/images/serviciotecnicopdc1.jpg', alt: 'Sitio web de Servicio Técnico PDC, portada del servicio de reparación de línea blanca' },
-      { src: '/images/serviciotecnicopdc2.jpg', alt: 'Sitio web de Servicio Técnico PDC, electrodomésticos que repara el servicio' },
-      { src: '/images/serviciotecnicopdc3.jpg', alt: 'Sitio web de Servicio Técnico PDC, marcas de línea blanca que atiende' },
-      { src: '/images/serviciotecnicopdc4.jpg', alt: 'Sitio web de Servicio Técnico PDC, ventajas del servicio y señales de falla' },
-      { src: '/images/serviciotecnicopdc5.jpg', alt: 'Sitio web de Servicio Técnico PDC, zonas de cobertura del servicio a domicilio' },
-      { src: '/images/serviciotecnicopdc6.jpg', alt: 'Sitio web de Servicio Técnico PDC, galería de trabajos realizados' },
-      { src: '/images/serviciotecnicopdc7.jpg', alt: 'Sitio web de Servicio Técnico PDC, sección de contacto y horarios de atención' },
+      '/images/serviciotecnicopdc1.jpg',
+      '/images/serviciotecnicopdc2.jpg',
+      '/images/serviciotecnicopdc3.jpg',
+      '/images/serviciotecnicopdc4.jpg',
+      '/images/serviciotecnicopdc5.jpg',
+      '/images/serviciotecnicopdc6.jpg',
+      '/images/serviciotecnicopdc7.jpg',
     ],
   },
   {
+    id: 'reynitas',
     nombre: 'Reynitas',
-    rubro: 'Catálogo web de bijouterie y accesorios artesanales',
     url: 'https://reynitas.vercel.app',
     puntuacion: 5,
     imagenes: [
-      { src: '/images/reynitas1.jpg', alt: 'Sitio web de Reynitas, portada de accesorios artesanales' },
-      { src: '/images/reynitas2.jpg', alt: 'Sitio web de Reynitas, categorías de collares, pulseras y línea infantil' },
-      { src: '/images/reynitas3.jpg', alt: 'Sitio web de Reynitas, galería de piezas disponibles' },
-      { src: '/images/reynitas4.jpg', alt: 'Sitio web de Reynitas, catálogo de bijouterie' },
-      { src: '/images/reynitas5.jpg', alt: 'Sitio web de Reynitas, sección de contacto y envíos' },
+      '/images/reynitas1.jpg',
+      '/images/reynitas2.jpg',
+      '/images/reynitas3.jpg',
+      '/images/reynitas4.jpg',
+      '/images/reynitas5.jpg',
     ],
   },
   {
+    id: 'adriana',
     nombre: 'Adriana De Torres',
-    rubro: 'Sitio profesional de relaciones públicas y vinculación de marcas',
     url: 'https://adrianadetorres.vercel.app',
     puntuacion: 5,
     imagenes: [
-      { src: '/images/adrianadetorres1.jpg', alt: 'Sitio web de Adriana De Torres, portada de relaciones públicas' },
-      { src: '/images/adrianadetorres2.jpg', alt: 'Sitio web de Adriana De Torres, proyectos destacados' },
-      { src: '/images/adrianadetorres3.jpg', alt: 'Sitio web de Adriana De Torres, marcas que confiaron y servicios' },
-      { src: '/images/adrianadetorres4.jpg', alt: 'Sitio web de Adriana De Torres, sección de contacto' },
+      '/images/adrianadetorres1.jpg',
+      '/images/adrianadetorres2.jpg',
+      '/images/adrianadetorres3.jpg',
+      '/images/adrianadetorres4.jpg',
     ],
   },
   {
+    id: 'kontra',
     nombre: 'Kontra Korriente',
-    rubro: 'Sitio web para venta de títeres artesanales',
     url: 'https://kontra-korriente.vercel.app',
     puntuacion: 5,
     imagenes: [
-      { src: '/images/kontrakorriente.jpg', alt: 'Sitio web de Kontra Korriente, inicio' },
-      { src: '/images/kontrakorriente2.jpg', alt: 'Sitio web de Kontra Korriente, catálogo de títeres' },
-      { src: '/images/kontrakorriente3.jpg', alt: 'Sitio web de Kontra Korriente, detalle de producto' },
+      '/images/kontrakorriente.jpg',
+      '/images/kontrakorriente2.jpg',
+      '/images/kontrakorriente3.jpg',
     ],
   },
   {
+    id: 'lucia',
     nombre: 'Lucía Sánchez',
-    rubro: 'Web de servicios de estética y maquillaje profesional',
     url: 'https://lucia-sanchez.vercel.app',
     puntuacion: 4,
     imagenes: [
-      { src: '/images/luciasanchez1.jpg', alt: 'Sitio web de Lucía Sánchez, portada' },
-      { src: '/images/luciasanchez2.jpg', alt: 'Sitio web de Lucía Sánchez, servicios de estética' },
-      { src: '/images/luciasanchez3.jpg', alt: 'Sitio web de Lucía Sánchez, galería de trabajos' },
+      '/images/luciasanchez1.jpg',
+      '/images/luciasanchez2.jpg',
+      '/images/luciasanchez3.jpg',
     ],
-  },
-];
-
-const preguntas = [
-  {
-    question: '¿Cuánto cuesta hacer una página web en Argentina?',
-    answer:
-      'El precio depende del tipo de proyecto. Una landing page es la opción más accesible, una tienda online implica catálogo y medios de pago, y un sistema a medida se cotiza según sus funcionalidades. Analizamos tu caso y te enviamos un presupuesto sin cargo y sin compromiso.',
-  },
-  {
-    question: '¿Cuánto tarda el desarrollo de un sitio web?',
-    answer:
-      'Una landing page suele estar lista en 1 a 2 semanas, una tienda online entre 3 y 6 semanas, y un sistema a medida se define según el alcance. Siempre acordamos un plazo por escrito antes de empezar.',
-  },
-  {
-    question: '¿El sitio va a aparecer en Google?',
-    answer:
-      'Sí. Todos nuestros desarrollos se entregan con SEO técnico: títulos y descripciones optimizados, estructura semántica, datos estructurados, sitemap y buen rendimiento de carga, que son los factores que Google evalúa para posicionar un sitio.',
-  },
-  {
-    question: '¿Trabajan con clientes de todo el país?',
-    answer:
-      'Sí. Trabajamos de forma remota con pymes, comercios y emprendedores de toda la Argentina. Coordinamos todo por videollamada, WhatsApp y email.',
-  },
-  {
-    question: '¿Puedo actualizar el contenido yo mismo?',
-    answer:
-      'Sí. Según el proyecto incorporamos un panel de administración para que cargues productos, precios o novedades sin depender de nosotros, y te capacitamos en su uso.',
   },
 ];
 
 export default function Home() {
-  const meta = pages.home;
+  const { t } = useIdioma();
+  const inicio = t.home;
 
   return (
     <>
-      <Seo title={meta.title} description={meta.description} path={meta.path} />
+      <Seo title={t.seo.home.title} description={t.seo.home.description} path={pages.home.path} />
       <JsonLd data={organizationSchema} />
       <JsonLd data={websiteSchema} />
-      <JsonLd data={faqSchema(preguntas)} />
+      <JsonLd data={faqSchema(inicio.faq.preguntas)} />
 
       {/* ============ HERO ============ */}
       <section className="hero">
         <div className="hero__inner container">
           <div className="hero__content">
-            <p className="hero__eyebrow">Diseño web en Argentina</p>
+            <p className="hero__eyebrow">{inicio.hero.eyebrow}</p>
             <h1 className="hero__title">
-              La primera impresión de tu negocio, <span>bien hecha</span>.
+              {inicio.hero.tituloAntes}
+              <span>{inicio.hero.tituloDestacado}</span>
+              {inicio.hero.tituloDespues}
             </h1>
-            <p className="hero__lead">
-              Creamos webs con diseño propio para que tus clientes confíen en vos
-              antes de escribirte.
-            </p>
+            <p className="hero__lead">{inicio.hero.lead}</p>
 
             <div className="hero__actions">
               <Boton to="/contacto" variant="accent" size="lg">
-                Pedir presupuesto sin cargo
+                {inicio.hero.ctaPrimario}
               </Boton>
               <Boton to="/servicios" variant="ghost" size="lg">
-                Ver servicios
+                {inicio.hero.ctaSecundario}
               </Boton>
             </div>
 
             <ul className="hero__trust">
-              <li>Diseño propio, sin plantillas</li>
-              <li>Presupuesto en 24 h hábiles</li>
-              <li>Atendemos todo el país</li>
+              {inicio.hero.confianza.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
 
           <div className="hero__media">
-            <Carrusel
-              images={heroImages}
-              priority
-              label="Proyectos web desarrollados por Shinka Studio"
+            <BannerHero
+              imagenes={imagenesBanner.map((imagen, index) => ({
+                ...imagen,
+                alt: inicio.hero.alts[index],
+              }))}
+              label={inicio.hero.bannerLabel}
             />
           </div>
         </div>
@@ -212,15 +167,18 @@ export default function Home() {
       {/* ============ DIFERENCIALES ============ */}
       <section className="section strip">
         <div className="container strip__grid">
-          {diferenciales.map(({ icono: Icono, titulo, texto }, index) => (
-            <Reveal className="strip__item" key={titulo} delay={index * 90}>
-              <span className="strip__icon"><Icono aria-hidden="true" /></span>
-              <div>
-                <h2 className="strip__title">{titulo}</h2>
-                <p>{texto}</p>
-              </div>
-            </Reveal>
-          ))}
+          {inicio.diferenciales.map(({ titulo, texto }, index) => {
+            const Icono = iconosDiferenciales[index];
+            return (
+              <Reveal className="strip__item" key={titulo} delay={index * 90}>
+                <span className="strip__icon"><Icono aria-hidden="true" /></span>
+                <div>
+                  <h2 className="strip__title">{titulo}</h2>
+                  <p>{texto}</p>
+                </div>
+              </Reveal>
+            );
+          })}
         </div>
       </section>
 
@@ -228,30 +186,37 @@ export default function Home() {
       <section className="section section--alt" id="servicios">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Qué ofrecemos</span>
-            <h2>Diseño y desarrollo web a medida</h2>
-            <p className="section-lead">
-              Elegí el tipo de proyecto que necesita tu negocio. Diseñamos y programamos
-              todo a medida: sin plantillas genéricas ni costos ocultos.
-            </p>
+            <span className="eyebrow">{inicio.servicios.eyebrow}</span>
+            <h2>{inicio.servicios.titulo}</h2>
+            <p className="section-lead">{inicio.servicios.lead}</p>
           </div>
 
           <div className="servicios-home">
-            {servicios.map(({ icono: Icono, titulo, texto, imagen, alt }, index) => (
-              <Reveal as="article" className="servicio-home card" key={titulo} delay={index * 110}>
-                <div className="servicio-home__media">
-                  <img src={imagen} alt={alt} loading="lazy" decoding="async" width="600" height="400" />
-                  <span className="servicio-home__icon"><Icono aria-hidden="true" /></span>
-                </div>
-                <div className="servicio-home__body">
-                  <h3>{titulo}</h3>
-                  <p>{texto}</p>
-                  <Boton to="/servicios" variant="outline" size="sm" className="servicio-home__link">
-                    Conocer más
-                  </Boton>
-                </div>
-              </Reveal>
-            ))}
+            {inicio.servicios.items.map(({ titulo, texto, alt }, index) => {
+              const Icono = iconosServicios[index];
+              return (
+                <Reveal as="article" className="servicio-home card" key={titulo} delay={index * 110}>
+                  <div className="servicio-home__media">
+                    <img
+                      src={imagenesServicios[index]}
+                      alt={alt}
+                      loading="lazy"
+                      decoding="async"
+                      width="600"
+                      height="400"
+                    />
+                    <span className="servicio-home__icon"><Icono aria-hidden="true" /></span>
+                  </div>
+                  <div className="servicio-home__body">
+                    <h3>{titulo}</h3>
+                    <p>{texto}</p>
+                    <Boton to="/servicios" variant="outline" size="sm" className="servicio-home__link">
+                      {inicio.servicios.cta}
+                    </Boton>
+                  </div>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -260,17 +225,15 @@ export default function Home() {
       <section className="section section--dark proceso">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Cómo trabajamos</span>
-            <h2>De la idea al sitio publicado en cuatro pasos</h2>
-            <p className="section-lead">
-              Un proceso claro, con plazos definidos y comunicación directa en cada etapa.
-            </p>
+            <span className="eyebrow">{inicio.proceso.eyebrow}</span>
+            <h2>{inicio.proceso.titulo}</h2>
+            <p className="section-lead">{inicio.proceso.lead}</p>
           </div>
 
           <ol className="proceso__grid">
-            {proceso.map(({ paso, titulo, texto }, index) => (
-              <Reveal as="li" className="proceso__item" key={paso} delay={index * 90}>
-                <span className="proceso__num">{paso}</span>
+            {inicio.proceso.pasos.map(({ titulo, texto }, index) => (
+              <Reveal as="li" className="proceso__item" key={pasos[index]} delay={index * 90}>
+                <span className="proceso__num">{pasos[index]}</span>
                 <h3>{titulo}</h3>
                 <p>{texto}</p>
               </Reveal>
@@ -283,42 +246,43 @@ export default function Home() {
       <section className="section" id="proyectos">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Portfolio</span>
-            <h2>Quiénes confiaron en nosotros</h2>
-            <p className="section-lead">
-              Proyectos reales de negocios argentinos. Mirá cómo quedaron y
-              juzgá vos mismo.
-            </p>
+            <span className="eyebrow">{inicio.portfolio.eyebrow}</span>
+            <h2>{inicio.portfolio.titulo}</h2>
+            <p className="section-lead">{inicio.portfolio.lead}</p>
           </div>
 
           <div className="clientes">
-            {clientes.map(({ nombre, rubro, puntuacion, imagenes, url }, index) => (
-              <Reveal as="article" className="cliente" key={nombre} delay={index * 110}>
-                <Carrusel
-                  images={imagenes}
-                  label={`Proyecto web de ${nombre}`}
-                  interval={5000 + index * 600}
-                />
-                <div className="cliente__overlay">
-                  <h3>{nombre}</h3>
-                  <p>{rubro}</p>
-                  <div className="cliente__meta">
-                    <Puntuacion puntuacion={puntuacion} />
-                    {url && (
-                      <a
-                        className="cliente__link"
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Ver el sitio web de ${nombre}, se abre en una pestaña nueva`}
-                      >
-                        Ver sitio <span aria-hidden="true">&#8599;</span>
-                      </a>
-                    )}
+            {clientes.map(({ id, nombre, puntuacion, imagenes, url }, index) => {
+              const textos = inicio.portfolio.clientes[id];
+
+              return (
+                <Reveal as="article" className="cliente" key={id} delay={index * 110}>
+                  <Carrusel
+                    images={imagenes.map((src, i) => ({ src, alt: textos.alts[i] }))}
+                    label={inicio.portfolio.proyectoLabel(nombre)}
+                    interval={5000 + index * 600}
+                  />
+                  <div className="cliente__overlay">
+                    <h3>{nombre}</h3>
+                    <p>{textos.rubro}</p>
+                    <div className="cliente__meta">
+                      <Puntuacion puntuacion={puntuacion} />
+                      {url && (
+                        <a
+                          className="cliente__link"
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={inicio.portfolio.verSitioAria(nombre)}
+                        >
+                          {inicio.portfolio.verSitio} <span aria-hidden="true">&#8599;</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -327,15 +291,13 @@ export default function Home() {
       <section className="section section--alt" id="faq">
         <div className="container faq">
           <div className="section-head section-head--left">
-            <span className="eyebrow">Preguntas frecuentes</span>
-            <h2>Lo que más nos consultan</h2>
-            <p className="section-lead">
-              Si tu duda no está acá, escribinos por WhatsApp y te respondemos sin vueltas.
-            </p>
+            <span className="eyebrow">{inicio.faq.eyebrow}</span>
+            <h2>{inicio.faq.titulo}</h2>
+            <p className="section-lead">{inicio.faq.lead}</p>
           </div>
 
           <div className="faq__list">
-            {preguntas.map(({ question, answer }) => (
+            {inicio.faq.preguntas.map(({ question, answer }) => (
               <details className="faq__item" key={question}>
                 <summary>
                   <h3>{question}</h3>
@@ -352,15 +314,12 @@ export default function Home() {
       <section className="cta-final">
         <div className="container cta-final__inner">
           <div className="cta-final__text">
-            <h2>¿Listo para tener la web que tu negocio merece?</h2>
-            <p>
-              Contanos tu idea y te enviamos una propuesta con alcance, plazos y
-              precio en menos de 24 horas hábiles. Sin compromiso.
-            </p>
+            <h2>{inicio.ctaFinal.titulo}</h2>
+            <p>{inicio.ctaFinal.texto}</p>
           </div>
           <div className="cta-final__actions">
             <Boton to="/contacto" variant="accent" size="lg">
-              Quiero mi presupuesto
+              {inicio.ctaFinal.boton}
             </Boton>
             <Boton
               href={`https://wa.me/${site.whatsapp}`}
@@ -369,7 +328,7 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Escribir por WhatsApp
+              {inicio.ctaFinal.whatsapp}
             </Boton>
           </div>
         </div>

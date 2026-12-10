@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import './App.css';
+import IdiomaProvider from './i18n/IdiomaProvider.jsx';
 import Layout from './components/layout/Layout';
 import ScrollToTop from './components/scrollToTop/ScrollToTop';
 import Home from './pages/home/Home.jsx';
@@ -11,7 +12,11 @@ import Admin from './pages/admin/Admin.jsx';
 
 export default function App() {
   return (
-    <>
+    /*
+      El proveedor de idioma envuelve todo acá y no en main.jsx para que el
+      prerenderizado (entry-server.jsx) use exactamente el mismo árbol.
+    */
+    <IdiomaProvider>
       <ScrollToTop />
       <Routes>
         {/*
@@ -30,6 +35,6 @@ export default function App() {
           <Route path="*" element={<NoEncontrado />} />
         </Route>
       </Routes>
-    </>
+    </IdiomaProvider>
   );
 }

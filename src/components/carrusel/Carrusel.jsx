@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIdioma } from '../../i18n/idioma.js';
 import './Carrusel.css';
 
 export default function Carrusel({
   images = [],
   autoPlay = true,
   interval = 4500,
-  label = 'Galería de imágenes',
+  label,
   priority = false,
 }) {
+  const { t } = useIdioma();
+  // Sin `label` propia cae al texto genérico del idioma activo, no a uno fijo.
+  const etiqueta = label || t.carrusel.galeria;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const containerRef = useRef(null);
@@ -44,7 +48,7 @@ export default function Carrusel({
       ref={containerRef}
       role="group"
       aria-roledescription="carrusel"
-      aria-label={label}
+      aria-label={etiqueta}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -56,7 +60,10 @@ export default function Carrusel({
       >
         {images.map((img, index) => {
           const src = typeof img === 'string' ? img : img.src;
-          const alt = typeof img === 'string' ? `${label} ${index + 1}` : img.alt || `${label} ${index + 1}`;
+          const alt =
+            typeof img === 'string'
+              ? `${etiqueta} ${index + 1}`
+              : img.alt || `${etiqueta} ${index + 1}`;
           const eager = priority && index === 0;
 
           return (
@@ -85,7 +92,7 @@ export default function Carrusel({
             type="button"
             className="carrusel__arrow carrusel__arrow--prev"
             onClick={prev}
-            aria-label="Imagen anterior"
+            aria-label={t.carrusel.anterior}
           >
             <span aria-hidden="true">&#8249;</span>
           </button>
@@ -93,7 +100,7 @@ export default function Carrusel({
             type="button"
             className="carrusel__arrow carrusel__arrow--next"
             onClick={next}
-            aria-label="Imagen siguiente"
+            aria-label={t.carrusel.siguiente}
           >
             <span aria-hidden="true">&#8250;</span>
           </button>
@@ -105,7 +112,7 @@ export default function Carrusel({
                 key={typeof img === 'string' ? img : img.src}
                 className={`carrusel__dot ${currentIndex === index ? 'is-active' : ''}`}
                 onClick={() => goTo(index)}
-                aria-label={`Ir a la imagen ${index + 1} de ${images.length}`}
+                aria-label={t.carrusel.irA(index + 1, images.length)}
                 aria-current={currentIndex === index}
               />
             ))}
