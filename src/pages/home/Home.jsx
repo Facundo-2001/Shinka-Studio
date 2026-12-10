@@ -24,17 +24,17 @@ import './Home.css';
   Banner del hero. Arranca con una captura de un sitio real: es lo que se
   ve al entrar y lo que mejor explica a qué se dedica el estudio.
 
-  Son todas apaisadas, para que entren enteras en el marco de 16/9. Las dos
-  fotos verticales que había antes quedaban recortadas a una franja, así
-  que salieron. `foco` es hacia dónde tira el recorte cuando la proporción
-  de la imagen no coincide con la del marco; queda a mano por si más
-  adelante se suma una que no sea 16/9.
+  Son todas apaisadas (16/9). El hero es bastante más ancho que alto, así
+  que el recorte se come arriba y abajo: por eso en las capturas el `foco`
+  va arriba, donde están la barra de navegación y el titular, que es lo
+  único que se reconoce de un sitio de un vistazo. En la foto va al centro,
+  donde está el motivo.
 */
 const imagenesBanner = [
-  { src: '/images/hero-hamouis.jpg', foco: 'center' },
+  { src: '/images/hero-hamouis.jpg', foco: 'top center' },
   { src: '/images/home1.jpg', foco: 'center' },
-  { src: '/images/hero-serviciotecnicopdc.jpg', foco: 'center' },
-  { src: '/images/hero-reynitas.jpg', foco: 'center' },
+  { src: '/images/hero-serviciotecnicopdc.jpg', foco: 'top center' },
+  { src: '/images/hero-reynitas.jpg', foco: 'top center' },
 ];
 
 const iconosServicios = [FaRocket, FaStore, FaCogs];

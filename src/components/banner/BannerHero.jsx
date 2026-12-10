@@ -5,19 +5,15 @@ import './BannerHero.css';
 /* =========================================================
    Banner del hero.
 
-   Es el FONDO del hero, no una figura al costado: ocupa la mitad derecha
-   a sangre y el texto va por delante. Las imágenes se funden una sobre
+   Es el FONDO del hero, no una figura al costado: lo cubre entero, a
+   sangre, y el texto va por delante. Las imágenes se funden una sobre
    otra, en lugar del carrusel de cintas del portfolio: acá no se está
    "pasando" por una lista, se está mostrando UNA pieza que cambia.
 
-   El borde izquierdo se desvanece con una máscara, así la imagen se funde
-   con el fondo del hero en vez de cortarse en una línea recta. Por eso la
-   máscara va en `.banner__capas` y no en todo el componente: si envolviera
-   también a los controles, se desvanecerían con ella.
-
-   Cada imagen declara su `foco`: con `object-fit: cover` el recorte se
-   corre hacia donde está lo que importa —el encabezado, en la captura de
-   un sitio— en lugar de quedar siempre al centro.
+   Cada imagen declara su `foco`: el hero es mucho más ancho que alto, así
+   que `object-fit: cover` recorta arriba y abajo. En las capturas el foco
+   va arriba, que es donde están la barra de navegación y el titular, lo
+   único que se reconoce de un sitio de un vistazo.
 
    Peso: `loading="lazy"` no sirve acá, porque todas las imágenes están
    dentro de la pantalla desde el primer momento (son transparentes, no
@@ -109,28 +105,26 @@ export default function BannerHero({ imagenes = [], intervalo = 5000, label }) {
       onKeyDown={alTeclear}
     >
       <div className="banner__marco">
-        <div className="banner__capas">
-          {imagenes.map((imagen, indice) => {
-            if (indice > maxVisto + 1) return null;
+        {imagenes.map((imagen, indice) => {
+          if (indice > maxVisto + 1) return null;
 
-            const visible = indice === actual;
-            // Sólo la primera se pide con prioridad: es la que se ve al entrar.
-            const primera = indice === 0;
+          const visible = indice === actual;
+          // Sólo la primera se pide con prioridad: es la que se ve al entrar.
+          const primera = indice === 0;
 
-            return (
-              <img
-                key={imagen.src}
-                className={`banner__img ${visible ? 'is-visible' : ''}`}
-                src={imagen.src}
-                alt={imagen.alt}
-                style={{ objectPosition: imagen.foco || 'center' }}
-                decoding={primera ? 'sync' : 'async'}
-                fetchPriority={primera ? 'high' : 'low'}
-                aria-hidden={!visible}
-              />
-            );
-          })}
-        </div>
+          return (
+            <img
+              key={imagen.src}
+              className={`banner__img ${visible ? 'is-visible' : ''}`}
+              src={imagen.src}
+              alt={imagen.alt}
+              style={{ objectPosition: imagen.foco || 'center' }}
+              decoding={primera ? 'sync' : 'async'}
+              fetchPriority={primera ? 'high' : 'low'}
+              aria-hidden={!visible}
+            />
+          );
+        })}
 
         {/* Oscurecido abajo para que los controles se lean sobre cualquier imagen. */}
         <span className="banner__velo" aria-hidden="true" />

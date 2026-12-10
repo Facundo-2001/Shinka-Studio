@@ -1,9 +1,9 @@
 /* =========================================================
    Banner del hero
 
-   No es una figura al costado: es el fondo. Se posiciona desde el hero
-   (.hero__banner en Home.css), que es quien sabe cuánto espacio ocupar;
-   acá se resuelve cómo se ven las imágenes y los controles.
+   No es una figura al costado: es el fondo, y cubre el hero entero. Se
+   posiciona desde el hero (.hero__banner en Home.css); acá se resuelve
+   cómo se ven las imágenes y los controles.
 ========================================================= */
 
 .banner {
@@ -16,20 +16,6 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-}
-
-/*
-  La capa de imágenes, desvanecida sobre el borde izquierdo para que se
-  funda con el fondo del hero en vez de cortarse en una línea recta.
-
-  La máscara va acá y no en `.banner`: envolviendo también a los controles
-  se desvanecerían con ella.
-*/
-.banner__capas {
-  position: absolute;
-  inset: 0;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 52%);
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 22%, #000 52%);
 }
 
 /* Todas apiladas en el mismo lugar; sólo cambia la opacidad. */
@@ -191,21 +177,7 @@
   }
 }
 
-/* =========================================================
-   Apilado
-
-   El banner pasa a ser el fondo de TODO el hero y el texto queda encima,
-   así que la máscara deja de desvanecer a la izquierda —no hay un costado
-   libre— y se desvanece de abajo hacia arriba, que es donde arranca el
-   texto. El oscurecido que hace legible ese texto lo pone el hero.
-========================================================= */
-
 @media (max-width: 1024px) {
-  .banner__capas {
-    -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 100%);
-    mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 100%);
-  }
-
   .banner__velo {
     height: 22%;
   }
